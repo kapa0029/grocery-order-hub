@@ -5,13 +5,16 @@
     --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   }
 
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
   html {
     font-family: var(--font-sans);
     -webkit-tap-highlight-color: transparent;
-    touch-action: manipulation;
-    scroll-behavior: smooth;
     background-color: #f2f0eb;
     color: #212121;
+    overflow-x: clip;
   }
 
   body {
@@ -19,9 +22,14 @@
     color: #212121;
     min-height: 100vh;
     min-height: 100dvh;
-    overscroll-behavior-y: none;
+    overflow-x: clip;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  #root {
+    min-height: 100vh;
+    min-height: 100dvh;
   }
 
   /* Prevent iOS auto-zoom by enforcing 16px font-size on mobile inputs */

@@ -1,5 +1,5 @@
-import React from 'react';
-import ReactDOM from 'react-dom/client';
+import { StrictMode, useCallback } from 'react';
+import { createRoot } from 'react-dom/client';
 import App from './App';
 import { AuthProvider, useAuthContext } from './context/AuthContext';
 import { ClerkWrapper } from './components/ClerkWrapper';
@@ -16,25 +16,35 @@ function Root() {
 }
 
 function ClerkBridge({ children }) {
-  const { clerkPubKey, loginWithClerk, registerClerkSignOut } = useAuthContext();
+  const {
+    clerkPubKey,
+    loginWithClerk,
+    registerClerkSignOut,
+    handleClerkSessionTerminated,
+    registerClerkDeleteUser,
+    currentUser
+  } = useAuthContext();
 
-  const handleClerkUserLoaded = (email, name) => {
+  const handleClerkUserLoaded = useCallback((email, name) => {
     loginWithClerk(email, name);
-  };
+  }, [loginWithClerk]);
 
   return (
     <ClerkWrapper
       publishableKey={clerkPubKey}
+      currentUser={currentUser}
       onClerkUserLoaded={handleClerkUserLoaded}
       onRegisterSignOut={registerClerkSignOut}
+      onClerkSessionTerminated={handleClerkSessionTerminated}
+      onRegisterDeleteAccount={registerClerkDeleteUser}
     >
       {children}
     </ClerkWrapper>
   );
 }
 
-ReactDOM.createRoot(document.getElementById('root')).render(
-  <React.StrictMode>
+createRoot(document.getElementById('root')).render(
+  <StrictMode>
     <Root />
-  </React.StrictMode>
+  </StrictMode>
 );

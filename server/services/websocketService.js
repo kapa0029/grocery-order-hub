@@ -1,5 +1,7 @@
 const { WebSocketServer, WebSocket } = require('ws');
 const orderModel = require('../models/orderModel');
+const memberModel = require('../models/memberModel');
+const { verifySessionToken, userHasStoreAccess, parseStoreIds } = require('./authService');
 
 let wss = null;
 
@@ -7,10 +9,10 @@ function setupWebSocket(server) {
   wss = new WebSocketServer({ server });
 
   wss.on('connection', (ws) => {
-    const allOrders = orderModel.findAll();
-    ws.send(JSON.stringify({ type: 'INIT_SYNC', data: allOrders, timestamp: Date.now() }));
-
     ws.isAlive = true;
+    ws.workplaceId = null;
+    ws.userId = null;
+
     ws.on('pong', () => {
       ws.isAlive = true;
     });
@@ -20,6 +22,40 @@ function setupWebSocket(server) {
         const parsed = JSON.parse(message);
         if (parsed.type === 'PING') {
           ws.send(JSON.stringify({ type: 'PONG' }));
+        } else if (parsed.type === 'AUTH') {
+          let verifiedMember = null;
+          if (parsed.token) {
+            const decoded = verifySessionToken(parsed.token);
+            if (decoded && decoded.userId) {
+              const member = memberModel.findById(decoded.userId);
+              if (member && member.status === 'active' && member.workplaceId === decoded.workplaceId) {
+                verifiedMember = member;
+              }
+            }
+          }
+
+          if (verifiedMember) {
+            ws.workplaceId = verifiedMember.workplaceId;
+            ws.userId = verifiedMember.id;
+            ws.role = verifiedMember.role;
+            ws.storeId = verifiedMember.storeId;
+
+            // Scope initial sync so staff/manager ONLY receives orders for their accessible stores
+            const userStoreIds = parseStoreIds(verifiedMember.storeId);
+            let workplaceOrders = [];
+            if (userStoreIds.includes('all')) {
+              workplaceOrders = orderModel.findByWorkplace(verifiedMember.workplaceId);
+            } else {
+              workplaceOrders = orderModel.findByWorkplace(verifiedMember.workplaceId)
+                .filter((o) => userStoreIds.includes(o.storeId));
+            }
+
+            ws.send(JSON.stringify({
+              type: 'INIT_SYNC',
+              data: workplaceOrders,
+              timestamp: Date.now()
+            }));
+          }
         }
       } catch (e) {}
     });
@@ -40,11 +76,29 @@ function setupWebSocket(server) {
   return wss;
 }
 
-function broadcast(eventType, payload) {
+function broadcast(eventType, payload, targetWorkplaceId = null) {
   if (!wss) return;
   const msg = JSON.stringify({ type: eventType, data: payload, timestamp: Date.now() });
   wss.clients.forEach((client) => {
     if (client.readyState === WebSocket.OPEN) {
+      if (targetWorkplaceId && client.workplaceId !== targetWorkplaceId) {
+        return;
+      }
+
+      // If client is restricted to specific stores, never broadcast other stores' orders to them
+      if (eventType.startsWith('ORDER_') && payload && payload.storeId) {
+        if (!userHasStoreAccess(client, payload.storeId)) {
+          return;
+        }
+      }
+
+      // If event is STAFF_ADDED or STAFF_UPDATED, only send to managers or the affected user
+      if (eventType === 'STAFF_ADDED' || eventType === 'STAFF_UPDATED') {
+        if (client.role !== 'manager' && client.userId !== payload?.id) {
+          return;
+        }
+      }
+
       client.send(msg);
     }
   });

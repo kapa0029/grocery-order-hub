@@ -24,11 +24,12 @@ A real-time customer pre-order, staging, and fulfillment platform designed for *
 ### 1. Launch the Application
 
 ```bash
-# Start backend server (SQLite WAL on port 3000)
-npm run server
-
-# In another terminal: start Vite development server (port 5173 with proxy)
+# Start both backend server (port 3000) and Vite frontend (port 5173) together:
 npm run dev
+
+# Or run them individually:
+npm run server      # Backend only
+npm run dev:frontend # Frontend only
 
 # Or build & run all-in-one production server:
 npm run build

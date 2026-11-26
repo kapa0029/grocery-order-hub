@@ -1,7 +1,5 @@
-const db = require('../config/database');
 const storeModel = require('../models/storeModel');
 const memberModel = require('../models/memberModel');
-const { broadcast } = require('../services/websocketService');
 
 const systemController = {
   getStatus(req, res) {
@@ -12,16 +10,6 @@ const systemController = {
       storeCount,
       memberCount
     });
-  },
-
-  cleanReset(req, res) {
-    db.exec(`
-      DELETE FROM stores;
-      DELETE FROM store_members;
-      DELETE FROM orders;
-    `);
-    broadcast('SYSTEM_RESET', { reset: true });
-    res.json({ success: true, message: 'All demo data reset. System is a clean slate.' });
   }
 };
 

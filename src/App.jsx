@@ -1,9 +1,10 @@
-import React, { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useRef } from 'react';
 import Header from './components/Header';
 import MetricsBar from './components/MetricsBar';
 import SearchBar from './components/SearchBar';
 import FilterTabs from './components/FilterTabs';
 import ManagerProcurement from './components/ManagerProcurement';
+import ArchivedOrdersView from './components/ArchivedOrdersView';
 import OrderCard from './components/OrderCard';
 import NewOrderModal from './components/NewOrderModal';
 import EditOrderModal from './components/EditOrderModal';
@@ -14,6 +15,7 @@ import { LoginScreen } from './components/LoginScreen';
 import Toast from './components/Toast';
 import { useAuthContext } from './context/AuthContext';
 import { useOrders } from './hooks/useOrders';
+import { getCleanPhone, getLocalDateString, getLocalTomorrowString } from './utils/formatters';
 import { Plus, PackageOpen, ShoppingBag, MapPin, Store } from 'lucide-react';
 
 export default function App() {
@@ -22,32 +24,43 @@ export default function App() {
     isManager,
     role,
     currentStoreId,
-    setCurrentStoreId,
     stores,
     isLoadingAuth
   } = useAuthContext();
 
   const [toasts, setToasts] = useState([]);
+  const lastToastRef = useRef({ message: '', time: 0 });
   const showToast = useCallback((message) => {
-    const id = Date.now() + Math.random().toString(36).substring(2, 6);
+    const now = Date.now();
+    // Prevent duplicate toast with identical message within 2 seconds
+    if (lastToastRef.current.message === message && now - lastToastRef.current.time < 2000) {
+      return;
+    }
+    lastToastRef.current = { message, time: now };
+
+    const id = now + Math.random().toString(36).substring(2, 6);
     setToasts((prev) => [...prev, { id, message }]);
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
     }, 3600);
   }, []);
 
+  const handleLoginSuccess = useCallback(() => {
+    showToast('Welcome back!');
+  }, [showToast]);
+
   const {
     orders,
-    syncStatus,
+    archivedOrders,
     createOrder,
     updateOrder,
     deleteOrder,
+    restoreOrder,
     handoverOrder,
     markSupplierOrdered,
     markSupplierArrived,
-    revertSupplierOrder,
-    cancelOrder
-  } = useOrders(showToast, currentStoreId, currentUser?.name);
+    revertSupplierOrder
+  } = useOrders(showToast, currentStoreId, currentUser);
 
   // Filter & Search states
   const [currentTab, setCurrentTab] = useState('today');
@@ -60,8 +73,20 @@ export default function App() {
   const [handoverTargetOrder, setHandoverTargetOrder] = useState(null);
   const [isStoreModalOpen, setIsStoreModalOpen] = useState(false);
 
-  const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
+  const todayStr = useMemo(() => getLocalDateString(), []);
+  const tomorrowStr = useMemo(() => getLocalTomorrowString(), []);
+  const isViewingAll = currentStoreId === 'all';
   const activeStore = stores.find((s) => s.id === currentStoreId) || stores[0];
+  const activeStoreLabel = isViewingAll
+    ? `All Locations (${stores.length})`
+    : activeStore?.name || (stores.length === 0 ? 'No Locations' : 'All Locations');
+
+  const activeScopedOrders = useMemo(() => {
+    if (currentStoreId && currentStoreId !== 'all') {
+      return orders.filter((o) => (o.storeId || '') === currentStoreId);
+    }
+    return orders;
+  }, [orders, currentStoreId]);
 
   // Supplier action handlers (Manager exclusive)
   const handleMarkSupplierOrdered = async (orderId, shortCode) => {
@@ -104,6 +129,30 @@ export default function App() {
     }
   };
 
+  const handleDeleteOrder = async (orderId) => {
+    try {
+      await deleteOrder(orderId);
+      showToast('Order moved to Archived folder (auto-deletes in 30 days)');
+      if (detailsOrder && detailsOrder.id === orderId) {
+        setDetailsOrder(null);
+      }
+    } catch (err) {
+      alert('Error moving order to archive: ' + err.message);
+    }
+  };
+
+  const handleRestoreOrder = async (orderId) => {
+    try {
+      const restored = await restoreOrder(orderId);
+      showToast(`Order #${restored.shortCode || ''} restored to active orders!`);
+      if (detailsOrder && detailsOrder.id === orderId) {
+        setDetailsOrder(null);
+      }
+    } catch (err) {
+      alert('Error restoring order: ' + err.message);
+    }
+  };
+
   // Filtered Orders Calculation
   const filteredOrders = useMemo(() => {
     let result = orders;
@@ -118,9 +167,9 @@ export default function App() {
       result = result.filter(
         (o) => o.pickupDate === todayStr && o.status !== 'completed' && o.status !== 'cancelled'
       );
-    } else if (currentTab === 'ready') {
+    } else if (currentTab === 'tomorrow') {
       result = result.filter(
-        (o) => o.status === 'ready_for_pickup'
+        (o) => o.pickupDate === tomorrowStr && o.status !== 'completed' && o.status !== 'cancelled'
       );
     } else if (currentTab === 'supplier') {
       // Manager only
@@ -132,7 +181,9 @@ export default function App() {
     } else if (currentTab === 'cancelled') {
       result = result.filter((o) => o.status === 'cancelled');
     } else if (currentTab === 'unpaid') {
-      result = result.filter((o) => o.paymentStatus === 'unpaid' && o.status !== 'completed' && o.status !== 'cancelled');
+      result = result.filter(
+        (o) => (o.paymentStatus || 'unpaid').toLowerCase() === 'unpaid' && o.status !== 'completed' && o.status !== 'cancelled'
+      );
     } else if (currentTab === 'all') {
       result = result.filter((o) => o.status !== 'completed' && o.status !== 'cancelled');
     }
@@ -140,17 +191,69 @@ export default function App() {
     // Filter by search query
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase().trim();
+      const cleanQ = getCleanPhone(q);
       result = result.filter(
         (o) =>
           o.customerName.toLowerCase().includes(q) ||
           o.customerPhone.includes(q) ||
+          (cleanQ && getCleanPhone(o.customerPhone).includes(cleanQ)) ||
           o.shortCode.includes(q) ||
           o.items.toLowerCase().includes(q)
       );
     }
 
     return result;
-  }, [orders, currentStoreId, currentTab, todayStr, searchQuery]);
+  }, [orders, currentStoreId, currentTab, todayStr, tomorrowStr, searchQuery]);
+
+  const filteredArchivedOrders = useMemo(() => {
+    let result = archivedOrders;
+
+    if (currentStoreId && currentStoreId !== 'all') {
+      result = result.filter((o) => o.storeId === currentStoreId);
+    }
+
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase().trim();
+      const cleanQ = getCleanPhone(q);
+      result = result.filter(
+        (o) =>
+          o.customerName.toLowerCase().includes(q) ||
+          o.customerPhone.includes(q) ||
+          (cleanQ && getCleanPhone(o.customerPhone).includes(cleanQ)) ||
+          o.shortCode.includes(q) ||
+          o.items.toLowerCase().includes(q)
+      );
+    }
+
+    return result;
+  }, [archivedOrders, currentStoreId, searchQuery]);
+
+  const scopedArchivedCount = useMemo(() => {
+    if (currentStoreId && currentStoreId !== 'all') {
+      return archivedOrders.filter((o) => o.storeId === currentStoreId).length;
+    }
+    return archivedOrders.length;
+  }, [archivedOrders, currentStoreId]);
+
+  const tabCounts = useMemo(() => {
+    return {
+      today: activeScopedOrders.filter(
+        (o) => o.pickupDate === todayStr && o.status !== 'completed' && o.status !== 'cancelled'
+      ).length,
+      tomorrow: activeScopedOrders.filter(
+        (o) => o.pickupDate === tomorrowStr && o.status !== 'completed' && o.status !== 'cancelled'
+      ).length,
+      supplier: activeScopedOrders.filter(
+        (o) => o.requiresSupplierOrder && o.status !== 'completed' && o.status !== 'cancelled'
+      ).length,
+      unpaid: activeScopedOrders.filter(
+        (o) => (o.paymentStatus || 'unpaid').toLowerCase() === 'unpaid' && o.status !== 'completed' && o.status !== 'cancelled'
+      ).length,
+      all: activeScopedOrders.filter((o) => o.status !== 'completed' && o.status !== 'cancelled').length,
+      completed: activeScopedOrders.filter((o) => o.status === 'completed').length,
+      archived: scopedArchivedCount
+    };
+  }, [activeScopedOrders, todayStr, tomorrowStr, scopedArchivedCount]);
 
   // Loading state
   if (isLoadingAuth) {
@@ -168,32 +271,31 @@ export default function App() {
 
   // If user is not authenticated, show persistent Login Screen
   if (!currentUser) {
-    return <LoginScreen onLoginSuccess={() => showToast('Welcome back!')} />;
+    return <LoginScreen onLoginSuccess={handleLoginSuccess} />;
   }
 
   return (
-    <div className="min-h-screen min-h-[100dvh] bg-[#f2f0eb] text-[#212121] flex flex-col font-sans pb-24">
+    <div className="min-h-screen min-h-[100dvh] w-full bg-[#f2f0eb] text-[#212121] flex flex-col font-sans pb-24">
       {/* Toast Notifications */}
       <Toast toasts={toasts} />
 
       {/* Starbucks Themed Header */}
       <Header
-        syncStatus={syncStatus}
         onOpenStoreModal={() => setIsStoreModalOpen(true)}
       />
 
       {/* Main Content Container */}
-      <main className="max-w-4xl mx-auto px-3.5 sm:px-6 w-full flex-1">
+      <main className="max-w-4xl mx-auto px-3 xs:px-4 sm:px-6 w-full flex-1">
         {/* Onboarding Banner if no stores exist yet */}
         {isManager && stores.length === 0 && (
-          <div className="mt-4 p-5 rounded-3xl bg-amber-50 border border-amber-300 text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm animate-fade-in">
+          <div className="mt-3.5 sm:mt-4 p-4 sm:p-5 rounded-3xl bg-amber-50 border border-amber-300 text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4 shadow-xs animate-fade-in">
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-full bg-amber-200 flex items-center justify-center shrink-0 text-amber-800">
                 <Store size={20} />
               </div>
-              <div>
+              <div className="min-w-0">
                 <h3 className="font-bold text-sm text-amber-950">Welcome to Your Workplace Hub!</h3>
-                <p className="text-xs text-amber-800 mt-0.5">
+                <p className="text-xs text-amber-800 mt-0.5 leading-relaxed">
                   You haven't set up any store or fulfillment locations yet. Create your first location to start taking customer pre-orders and onboarding team members.
                 </p>
               </div>
@@ -201,7 +303,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setIsStoreModalOpen(true)}
-              className="cursor-pointer px-5 py-2.5 rounded-full bg-[#00754A] hover:bg-[#006241] text-white text-xs font-bold tracking-wide shadow-sm shrink-0 flex items-center justify-center gap-1.5 min-h-[44px] transition-all active:scale-[0.98]"
+              className="cursor-pointer w-full sm:w-auto px-5 py-2.5 rounded-full bg-[#00754A] hover:bg-[#006241] text-white text-xs font-bold tracking-wide shadow-xs shrink-0 flex items-center justify-center gap-1.5 min-h-[44px] transition-all active:scale-[0.98]"
             >
               <Plus size={15} />
               <span>Create Location</span>
@@ -210,22 +312,24 @@ export default function App() {
         )}
 
         {/* Active Store Location Banner */}
-        <div className="mt-3.5 flex items-center justify-between text-xs font-medium text-[#5a6265] px-1">
-          <div className="flex items-center gap-1.5">
-            <MapPin size={13} className="text-[#00754A]" />
-            <span className="font-bold text-[#1E3932]">{activeStore?.name || (stores.length === 0 ? 'No Locations' : 'All Stores')}</span>
-            {activeStore?.address && (
-              <span className="hidden sm:inline text-[#6b7280]">({activeStore.address})</span>
+        <div className="mt-3 sm:mt-3.5 flex items-center justify-between text-xs font-medium text-[#5a6265] px-1 gap-2 flex-wrap">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <MapPin size={13} className="text-[#00754A] shrink-0" />
+            <span className="font-bold text-[#1E3932] truncate max-w-[180px] xs:max-w-xs sm:max-w-md">{activeStoreLabel}</span>
+            {!isViewingAll && activeStore?.address && (
+              <span className="hidden sm:inline text-[#6b7280] truncate">({activeStore.address})</span>
             )}
           </div>
-          <div className="text-[11px] font-semibold text-[#6b7280]">
-            {filteredOrders.length} {filteredOrders.length === 1 ? 'Order' : 'Orders'} displayed
+          <div className="text-[11px] font-semibold text-[#6b7280] shrink-0">
+            {currentTab === 'archived'
+              ? `${filteredArchivedOrders.length} ${filteredArchivedOrders.length === 1 ? 'Archived Order' : 'Archived Orders'}`
+              : `${filteredOrders.length} ${filteredOrders.length === 1 ? 'Order' : 'Orders'}`}
           </div>
         </div>
 
         {/* Dashboard Metrics Bar */}
         <MetricsBar
-          orders={orders.filter(o => !currentStoreId || currentStoreId === 'all' || (o.storeId || '') === currentStoreId)}
+          orders={activeScopedOrders}
           currentTab={currentTab}
           onSelectFilter={(tab) => setCurrentTab(tab)}
           isManager={isManager}
@@ -243,11 +347,13 @@ export default function App() {
           currentTab={currentTab}
           onSelectTab={setCurrentTab}
           isManager={isManager}
+          counts={tabCounts}
+          archivedCount={scopedArchivedCount}
         />
 
         {/* MANAGER EXCLUSIVE: Supplier Queue & Distributor Checklist */}
-        {/* Strictly hidden if not a store manager */}
-        {isManager && (currentTab === 'supplier' || currentTab === 'today' || currentTab === 'all') && (
+        {/* Strictly shown ONLY on the dedicated Supplier Queue tab */}
+        {isManager && currentTab === 'supplier' && (
           <ManagerProcurement
             orders={orders.filter(o => !currentStoreId || currentStoreId === 'all' || o.storeId === currentStoreId)}
             onMarkOrdered={handleMarkSupplierOrdered}
@@ -256,57 +362,56 @@ export default function App() {
           />
         )}
 
-        {/* Order Cards List */}
-        <div className="space-y-3">
-          {filteredOrders.length === 0 ? (
-            <div className="bg-white rounded-3xl p-8 sm:p-12 text-center border border-[#e2dfd9] shadow-xs my-4">
-              <div className="w-14 h-14 rounded-full bg-[#f2f0eb] flex items-center justify-center text-[#00754A] mx-auto mb-3">
-                <PackageOpen size={28} />
+        {/* Main Orders Display: Active List or Archived Folder View */}
+        {currentTab === 'archived' ? (
+          <ArchivedOrdersView
+            archivedOrders={filteredArchivedOrders}
+            stores={stores}
+            searchQuery={searchQuery}
+            onRestoreOrder={handleRestoreOrder}
+            onOpenDetails={(o) => setDetailsOrder(o)}
+          />
+        ) : (
+          <div className="space-y-3">
+            {filteredOrders.length === 0 ? (
+              <div className="bg-white rounded-3xl p-8 sm:p-12 text-center border border-[#e2dfd9] shadow-xs my-4">
+                <div className="w-14 h-14 rounded-full bg-[#f2f0eb] flex items-center justify-center text-[#00754A] mx-auto mb-3">
+                  <PackageOpen size={28} />
+                </div>
+                <h3 className="text-base font-bold text-[#1E3932]">
+                  No orders in this category.
+                </h3>
+                {searchQuery && (
+                  <p className="text-xs sm:text-sm text-[#5a6265] max-w-sm mx-auto mt-1">
+                    No matching customer orders found for &ldquo;{searchQuery}&rdquo;.
+                  </p>
+                )}
               </div>
-              <h3 className="text-base font-bold text-[#1E3932] mb-1">
-                No Orders in this View
-              </h3>
-              <p className="text-xs sm:text-sm text-[#5a6265] max-w-sm mx-auto mb-4">
-                {searchQuery
-                  ? `No matching customer orders found for "${searchQuery}".`
-                  : currentTab === 'today'
-                  ? 'No pickups scheduled for today at this location.'
-                  : currentTab === 'supplier'
-                  ? 'All distributor orders have arrived or none are required.'
-                  : 'Orders placed for this location will appear here.'}
-              </p>
-              <button
-                type="button"
-                className="cursor-pointer inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#00754A] hover:bg-[#006241] text-white text-xs font-bold transition-all active:scale-[0.97] min-h-[44px]"
-                onClick={() => setIsNewOrderOpen(true)}
-              >
-                <Plus size={15} />
-                <span>Create New Order</span>
-              </button>
-            </div>
-          ) : (
-            filteredOrders.map((order) => (
-              <OrderCard
-                key={order.id}
-                order={order}
-                todayStr={todayStr}
-                currentRole={role}
-                onOpenHandover={(o) => setHandoverTargetOrder(o)}
-                onOpenEdit={(o) => setEditingOrder(o)}
-                onOpenDetails={(o) => setDetailsOrder(o)}
-                onMarkSupplierOrdered={handleMarkSupplierOrdered}
-                onMarkSupplierArrived={handleMarkSupplierArrived}
-                onRevertSupplierOrder={handleRevertSupplierOrder}
-              />
-            ))
-          )}
-        </div>
+            ) : (
+              filteredOrders.map((order) => (
+                <OrderCard
+                  key={order.id}
+                  order={order}
+                  todayStr={todayStr}
+                  currentRole={role}
+                  stores={stores}
+                  onOpenHandover={(o) => setHandoverTargetOrder(o)}
+                  onOpenEdit={(o) => setEditingOrder(o)}
+                  onOpenDetails={(o) => setDetailsOrder(o)}
+                  onMarkSupplierOrdered={handleMarkSupplierOrdered}
+                  onMarkSupplierArrived={handleMarkSupplierArrived}
+                  onRevertSupplierOrder={handleRevertSupplierOrder}
+                />
+              ))
+            )}
+          </div>
+        )}
       </main>
 
       {/* Starbucks Signature "Frap" Floating Circular Order CTA */}
       <button
         type="button"
-        className="cursor-pointer fixed bottom-6 right-6 w-14 h-14 rounded-full bg-[#00754A] hover:bg-[#006241] text-white shadow-xl shadow-[#00754A]/35 flex items-center justify-center z-40 transition-all duration-150 active:scale-95 min-h-[56px] min-w-[56px]"
+        className="cursor-pointer fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom,0px))] right-4 sm:right-6 w-14 h-14 rounded-full bg-[#00754A] hover:bg-[#006241] text-white shadow-xl shadow-[#00754A]/35 flex items-center justify-center z-40 transition-all duration-150 active:scale-95 min-h-[56px] min-w-[56px]"
         onClick={() => setIsNewOrderOpen(true)}
         aria-label="Create New Order"
         title="Quick Order Intake (+)"
@@ -335,7 +440,7 @@ export default function App() {
           order={editingOrder}
           onClose={() => setEditingOrder(null)}
           onUpdateOrder={updateOrder}
-          onCancelOrder={cancelOrder}
+          onDeleteOrder={handleDeleteOrder}
           onToast={showToast}
           stores={stores}
           isManager={isManager}
@@ -352,8 +457,8 @@ export default function App() {
             setDetailsOrder(null);
             setEditingOrder(o);
           }}
-          onCancelOrder={cancelOrder}
-          onDeleteOrder={deleteOrder}
+          onDeleteOrder={handleDeleteOrder}
+          onRestoreOrder={handleRestoreOrder}
         />
       )}
 

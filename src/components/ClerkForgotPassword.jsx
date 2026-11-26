@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useSignIn } from '@clerk/clerk-react';
-import { Mail, KeyRound, Eye, EyeOff, CheckCircle2, ArrowRight, RefreshCw, AlertCircle } from 'lucide-react';
+import { Mail, Eye, EyeOff, CheckCircle2, ArrowRight, RefreshCw, AlertCircle, Check, X, XCircle } from 'lucide-react';
 
-export function ClerkForgotPassword({ initialEmail = '', onSuccess, onSwitchToMasterPin, onCancel }) {
+export function ClerkForgotPassword({ initialEmail = '', onSuccess, onCancel }) {
   const { isLoaded, signIn, setActive } = useSignIn();
 
   const [step, setStep] = useState('request_code'); // 'request_code' | 'verify_and_reset' | 'success'
@@ -88,8 +88,8 @@ export function ClerkForgotPassword({ initialEmail = '', onSuccess, onSwitchToMa
       setError('Please enter your new password');
       return;
     }
-    if (newPassword.length < 8) {
-      setError('Password must be at least 8 characters long for security');
+    if (newPassword.length < 15) {
+      setError('Password must be at least 15 characters long for security');
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -165,8 +165,8 @@ export function ClerkForgotPassword({ initialEmail = '', onSuccess, onSwitchToMa
             {step === 'success' && 'Password updated successfully!'}
           </span>
         </div>
-        <span className="text-[11px] font-bold text-[#006241] bg-[#d4e9e2] px-2 py-0.5 rounded-full">
-          Clerk Automated
+        <span className="text-[11px] font-bold text-[#006241] bg-[#d4e9e2] px-2.5 py-0.5 rounded-full">
+          Secure Reset
         </span>
       </div>
 
@@ -255,37 +255,122 @@ export function ClerkForgotPassword({ initialEmail = '', onSuccess, onSwitchToMa
               onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
               placeholder="123456"
               required
-              className="w-full px-4 py-3 rounded-2xl bg-[#f9f9f9] border border-[#d1d5db] text-[#111827] text-center font-mono text-lg tracking-widest focus:outline-none focus:ring-2 focus:ring-[#00754A] min-h-[44px]"
+              className="w-full px-4 py-3 rounded-2xl bg-[#f9f9f9] border border-[#d1d5db] text-[#111827] text-center font-mono text-lg tracking-widest focus:outline-none focus:ring-2 focus:ring-[#00754A] min-h-[48px]"
             />
           </div>
 
+          {/* New Password Field */}
           <div>
-            <label className="block text-xs font-bold text-[#374151] mb-1">
-              New Password (minimum 8 characters)
-            </label>
+            <div className="flex items-center justify-between mb-1">
+              <label className="block text-xs font-bold text-[#374151]">
+                New Password (minimum 15 characters) *
+              </label>
+              {newPassword.length > 0 && (
+                <span className={`inline-flex items-center gap-1 text-[11px] font-semibold transition-all duration-150 ${
+                  newPassword.length >= 15 ? 'text-[#006241]' : 'text-[#c82014]'
+                }`}>
+                  {newPassword.length >= 15 ? (
+                    <>
+                      <Check size={12} strokeWidth={3} className="text-[#00754A]" />
+                      <span>Requirement met</span>
+                    </>
+                  ) : (
+                    <>
+                      <X size={12} strokeWidth={3} className="text-[#c82014]" />
+                      <span>{15 - newPassword.length} more character{15 - newPassword.length > 1 ? 's' : ''}</span>
+                    </>
+                  )}
+                </span>
+              )}
+            </div>
             <div className="relative">
               <input
                 type={showNewPassword ? 'text' : 'password'}
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="At least 8 characters"
+                placeholder="At least 15 characters"
                 required
-                className="w-full px-4 py-3 pr-11 rounded-2xl bg-[#f9f9f9] border border-[#d1d5db] text-[#111827] text-[16px] sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#00754A] min-h-[44px]"
+                className={`w-full px-4 py-3 pr-20 rounded-2xl bg-[#f9f9f9] text-[#111827] text-[16px] sm:text-sm focus:outline-none transition-all duration-150 min-h-[44px] ${
+                  newPassword.length === 0
+                    ? 'border border-[#d1d5db] focus:ring-2 focus:ring-[#00754A] focus:border-transparent'
+                    : newPassword.length >= 15
+                    ? 'border border-[#00754A] bg-[#00754A]/[0.02] focus:ring-2 focus:ring-[#00754A]/30'
+                    : 'border border-rose-400 bg-rose-50/[0.2] focus:ring-2 focus:ring-rose-200'
+                }`}
               />
-              <button
-                type="button"
-                onClick={() => setShowNewPassword(!showNewPassword)}
-                className="cursor-pointer absolute right-3 top-1/2 -translate-y-1/2 text-[#6b7280] hover:text-[#111827] p-1.5 min-h-[36px] min-w-[36px] flex items-center justify-center"
-              >
-                {showNewPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-              </button>
+              <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
+                {newPassword.length > 0 && (
+                  newPassword.length >= 15 ? (
+                    <div
+                      className="w-6 h-6 rounded-full bg-[#d4e9e2] text-[#006241] flex items-center justify-center shadow-xs transition-all duration-200"
+                      title="Password requirement fulfilled (15+ characters)"
+                    >
+                      <Check size={13} strokeWidth={3} />
+                    </div>
+                  ) : (
+                    <div
+                      className="w-6 h-6 rounded-full bg-rose-100 text-[#c82014] flex items-center justify-center shadow-xs transition-all duration-200"
+                      title={`Must be at least 15 characters (${15 - newPassword.length} more needed)`}
+                    >
+                      <X size={13} strokeWidth={3} />
+                    </div>
+                  )
+                )}
+                <button
+                  type="button"
+                  onClick={() => setShowNewPassword(!showNewPassword)}
+                  className="cursor-pointer text-[#6b7280] hover:text-[#111827] p-2 rounded-lg hover:bg-black/5 min-h-[44px] min-w-[44px] flex items-center justify-center transition-colors"
+                  title={showNewPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showNewPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
+            </div>
+            {/* Micro requirement indicator row */}
+            <div className="mt-1.5 flex items-center gap-1.5">
+              {newPassword.length === 0 ? (
+                <p className="text-[11px] text-[#6b7280] flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#9ca3af]" />
+                  <span>Must be 15 or more characters</span>
+                </p>
+              ) : newPassword.length >= 15 ? (
+                <p className="text-[11px] font-semibold text-[#006241] flex items-center gap-1.5">
+                  <CheckCircle2 size={13} className="text-[#00754A] shrink-0" strokeWidth={2.5} />
+                  <span>Password meets length requirement (15+ characters)</span>
+                </p>
+              ) : (
+                <p className="text-[11px] font-medium text-[#c82014] flex items-center gap-1.5">
+                  <XCircle size={13} className="text-[#c82014] shrink-0" strokeWidth={2.5} />
+                  <span>Must be 15 or more characters ({15 - newPassword.length} more needed)</span>
+                </p>
+              )}
             </div>
           </div>
 
+          {/* Confirm Password Field */}
           <div>
-            <label className="block text-xs font-bold text-[#374151] mb-1">
-              Confirm New Password
-            </label>
+            <div className="flex items-center justify-between mb-1">
+              <label className="block text-xs font-bold text-[#374151]">
+                Confirm New Password *
+              </label>
+              {confirmPassword.length > 0 && (
+                <span className={`inline-flex items-center gap-1 text-[11px] font-semibold transition-all duration-150 ${
+                  confirmPassword === newPassword && newPassword.length >= 15 ? 'text-[#006241]' : 'text-[#c82014]'
+                }`}>
+                  {confirmPassword === newPassword && newPassword.length >= 15 ? (
+                    <>
+                      <Check size={12} strokeWidth={3} className="text-[#00754A]" />
+                      <span>Passwords match</span>
+                    </>
+                  ) : (
+                    <>
+                      <X size={12} strokeWidth={3} className="text-[#c82014]" />
+                      <span>Does not match</span>
+                    </>
+                  )}
+                </span>
+              )}
+            </div>
             <div className="relative">
               <input
                 type={showConfirmPassword ? 'text' : 'password'}
@@ -293,22 +378,67 @@ export function ClerkForgotPassword({ initialEmail = '', onSuccess, onSwitchToMa
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Confirm your password"
                 required
-                className="w-full px-4 py-3 pr-11 rounded-2xl bg-[#f9f9f9] border border-[#d1d5db] text-[#111827] text-[16px] sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#00754A] min-h-[44px]"
+                className={`w-full px-4 py-3 pr-20 rounded-2xl bg-[#f9f9f9] text-[#111827] text-[16px] sm:text-sm focus:outline-none transition-all duration-150 min-h-[44px] ${
+                  confirmPassword.length === 0
+                    ? 'border border-[#d1d5db] focus:ring-2 focus:ring-[#00754A] focus:border-transparent'
+                    : confirmPassword === newPassword && newPassword.length >= 15
+                    ? 'border border-[#00754A] bg-[#00754A]/[0.02] focus:ring-2 focus:ring-[#00754A]/30'
+                    : 'border border-rose-400 bg-rose-50/[0.2] focus:ring-2 focus:ring-rose-200'
+                }`}
               />
-              <button
-                type="button"
-                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                className="cursor-pointer absolute right-3 top-1/2 -translate-y-1/2 text-[#6b7280] hover:text-[#111827] p-1.5 min-h-[36px] min-w-[36px] flex items-center justify-center"
-              >
-                {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-              </button>
+              <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
+                {confirmPassword.length > 0 && (
+                  confirmPassword === newPassword && newPassword.length >= 15 ? (
+                    <div
+                      className="w-6 h-6 rounded-full bg-[#d4e9e2] text-[#006241] flex items-center justify-center shadow-xs transition-all duration-200"
+                      title="Passwords match perfectly"
+                    >
+                      <Check size={13} strokeWidth={3} />
+                    </div>
+                  ) : (
+                    <div
+                      className="w-6 h-6 rounded-full bg-rose-100 text-[#c82014] flex items-center justify-center shadow-xs transition-all duration-200"
+                      title="Passwords do not match yet"
+                    >
+                      <X size={13} strokeWidth={3} />
+                    </div>
+                  )
+                )}
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                  className="cursor-pointer text-[#6b7280] hover:text-[#111827] p-2 rounded-lg hover:bg-black/5 min-h-[44px] min-w-[44px] flex items-center justify-center transition-colors"
+                  title={showConfirmPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
+            </div>
+            {/* Micro confirmation indicator row */}
+            <div className="mt-1.5 flex items-center gap-1.5">
+              {confirmPassword.length === 0 ? (
+                <p className="text-[11px] text-[#6b7280] flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#9ca3af]" />
+                  <span>Re-enter your password to confirm</span>
+                </p>
+              ) : confirmPassword === newPassword && newPassword.length >= 15 ? (
+                <p className="text-[11px] font-semibold text-[#006241] flex items-center gap-1.5">
+                  <CheckCircle2 size={13} className="text-[#00754A] shrink-0" strokeWidth={2.5} />
+                  <span>Passwords match</span>
+                </p>
+              ) : (
+                <p className="text-[11px] font-medium text-[#c82014] flex items-center gap-1.5">
+                  <XCircle size={13} className="text-[#c82014] shrink-0" strokeWidth={2.5} />
+                  <span>Passwords do not match</span>
+                </p>
+              )}
             </div>
           </div>
 
           <button
             type="submit"
             disabled={isLoading}
-            className="cursor-pointer w-full py-3.5 px-6 rounded-full bg-[#00754A] hover:bg-[#006241] text-white font-bold text-sm tracking-wide shadow-md shadow-[#00754A]/25 transition-all duration-150 active:scale-[0.98] min-h-[44px] flex items-center justify-center gap-2"
+            className="cursor-pointer w-full py-3.5 px-6 rounded-full bg-[#00754A] hover:bg-[#006241] text-white font-bold text-sm tracking-wide shadow-md shadow-[#00754A]/25 transition-all duration-150 active:scale-[0.98] min-h-[48px] flex items-center justify-center gap-2"
           >
             {isLoading ? (
               <>
@@ -355,25 +485,28 @@ export function ClerkForgotPassword({ initialEmail = '', onSuccess, onSwitchToMa
         </div>
       )}
 
-      {/* Switch to Emergency Master PIN option */}
+      {/* Back to Sign In */}
       {step !== 'success' && (
         <div className="pt-3 border-t border-[#f0eee9] flex items-center justify-between text-xs text-[#6b7280]">
           <button
             type="button"
-            onClick={onSwitchToMasterPin}
-            className="cursor-pointer text-[#00754A] hover:underline font-bold flex items-center gap-1"
+            onClick={onCancel}
+            className="cursor-pointer text-[#00754A] hover:underline font-bold flex items-center gap-1 min-h-[44px]"
           >
-            <KeyRound size={13} />
-            <span>Use Emergency Master PIN instead</span>
+            ← Back to Sign In
           </button>
 
-          {onCancel && (
+          {step === 'verify_and_reset' && (
             <button
               type="button"
-              onClick={onCancel}
-              className="cursor-pointer text-[#4b5563] hover:text-[#111827] font-semibold"
+              onClick={() => {
+                setStep('request_code');
+                setCode('');
+                setError('');
+              }}
+              className="cursor-pointer text-[#4b5563] hover:text-[#111827] font-semibold min-h-[44px]"
             >
-              Cancel
+              Re-enter Email
             </button>
           )}
         </div>

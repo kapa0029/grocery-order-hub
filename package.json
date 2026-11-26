@@ -4,11 +4,13 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "dev": "vite",
+    "dev": "concurrently -k -p \"[{name}]\" -n \"backend,frontend\" -c \"green,cyan\" \"npm run server\" \"vite\"",
+    "dev:frontend": "vite",
+    "dev:backend": "node --watch server.js",
     "build": "vite build",
     "preview": "vite preview",
     "start": "node server.js",
-    "server": "node server.js",
+    "server": "node --watch server.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
@@ -16,12 +18,13 @@
   "license": "ISC",
   "dependencies": {
     "@clerk/clerk-react": "^5.61.10",
-    "@clerk/react": "^6.17.7",
+    "@clerk/express": "^2.1.83",
     "@tailwindcss/vite": "^4.3.3",
     "better-sqlite3": "^13.0.3",
     "cors": "^2.8.6",
     "express": "^5.2.1",
     "lucide-react": "^1.49.0",
+    "nodemailer": "^10.6.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "tailwindcss": "^4.3.3",
@@ -29,6 +32,7 @@
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^6.1.1",
+    "concurrently": "^10.0.6",
     "vite": "^8.3.2"
   }
 }

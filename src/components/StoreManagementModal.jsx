@@ -1,9 +1,175 @@
-import React, { useState } from 'react';
-import { Store, Users, Plus, Trash2, X, Check, MapPin, Phone, ShieldCheck, Mail, Building2, KeyRound, Copy } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
+import {
+  Store,
+  Users,
+  Plus,
+  Trash2,
+  X,
+  Check,
+  MapPin,
+  Phone,
+  ShieldCheck,
+  Mail,
+  Building2,
+  Copy,
+  CheckCircle2,
+  XCircle,
+  Eye,
+  EyeOff,
+  Clock,
+  Sparkles,
+  Edit2,
+  AlertCircle
+} from 'lucide-react';
 import { useAuthContext } from '../context/AuthContext';
+import {
+  generateSecurePassword,
+  formatPhoneNumber,
+  getCursorPositionAfterFormatting,
+  isPhoneComplete,
+  isPhoneInvalid,
+  parseStoreIds,
+  formatAssignedStores
+} from '../utils/formatters';
+
+function StoreLocationSelector({
+  stores = [],
+  selectedStoreIds = ['all'],
+  onChange,
+  label = 'Assigned Store Location(s)'
+}) {
+  const isAll = selectedStoreIds.includes('all');
+
+  const handleToggleAll = () => {
+    if (isAll) {
+      onChange(stores[0]?.id ? [stores[0].id] : []);
+    } else {
+      onChange(['all']);
+    }
+  };
+
+  const handleToggleStore = (storeId) => {
+    if (isAll) {
+      onChange([storeId]);
+      return;
+    }
+    if (selectedStoreIds.includes(storeId)) {
+      const next = selectedStoreIds.filter((id) => id !== storeId);
+      if (next.length === 0) {
+        onChange([storeId]); // Keep at least one store selected
+      } else {
+        onChange(next);
+      }
+    } else {
+      onChange([...selectedStoreIds, storeId]);
+    }
+  };
+
+  return (
+    <div className="space-y-1.5">
+      <div className="flex items-center justify-between gap-2 flex-wrap mb-0.5">
+        <label className="block text-xs font-bold text-[#374151]">
+          {label} *
+        </label>
+        <button
+          type="button"
+          onClick={handleToggleAll}
+          className={`cursor-pointer text-[11px] font-bold px-2.5 py-1 rounded-full transition-all min-h-[32px] flex items-center gap-1 active:scale-[0.97] ${
+            isAll
+              ? 'bg-[#00754A] text-white shadow-xs'
+              : 'bg-[#edebe5] text-[#1E3932] hover:bg-[#d4e9e2] hover:text-[#006241]'
+          }`}
+          title={isAll ? 'Switch to specific locations' : 'Grant global access to all store locations'}
+        >
+          <Building2 size={12} />
+          <span>{isAll ? '✓ All Locations (Global)' : 'Grant All Locations'}</span>
+        </button>
+      </div>
+
+      {isAll ? (
+        <div className="p-3 rounded-xl bg-[#eaf4ef]/80 border border-[#c1e0d3] text-xs text-[#006241] flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <Building2 size={16} className="text-[#00754A] shrink-0" />
+            <span className="font-semibold text-[11px] truncate">
+              Global Access: Full access across all {stores.length} store location{stores.length === 1 ? '' : 's'}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={handleToggleAll}
+            className="cursor-pointer text-[11px] font-bold text-[#00754A] hover:underline shrink-0 min-h-[32px] flex items-center"
+          >
+            Restrict to specific location(s)
+          </button>
+        </div>
+      ) : (
+        <div className="border border-[#d1d5db] rounded-xl bg-[#f9f9f9] p-2 space-y-1.5">
+          <div className="flex items-center justify-between px-1 text-[11px] text-[#6b7280]">
+            <span>Select one or more locations:</span>
+            <span className="font-bold text-[#00754A]">
+              {selectedStoreIds.length} location{selectedStoreIds.length === 1 ? '' : 's'} selected
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto touch-scroll pr-0.5">
+            {stores.length === 0 ? (
+              <p className="text-xs text-[#6b7280] p-2 col-span-2">No store locations available</p>
+            ) : (
+              stores.map((s) => {
+                const isChecked = selectedStoreIds.includes(s.id);
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => handleToggleStore(s.id)}
+                    className={`cursor-pointer text-left p-2.5 rounded-xl border transition-all flex items-center justify-between gap-2 min-h-[44px] active:scale-[0.98] ${
+                      isChecked
+                        ? 'bg-white border-[#00754A] shadow-xs ring-1 ring-[#00754A]/20'
+                        : 'bg-white/60 border-[#e5e7eb] hover:border-[#d1d5db] hover:bg-white text-[#4b5563]'
+                    }`}
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          className={`font-mono text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                            isChecked
+                              ? 'bg-[#d4e9e2] text-[#006241]'
+                              : 'bg-[#f2f0eb] text-[#6b7280]'
+                          }`}
+                        >
+                          {s.locationCode}
+                        </span>
+                        <span className="text-xs font-bold text-[#1E3932] truncate">
+                          {s.name}
+                        </span>
+                      </div>
+                      {s.address && (
+                        <span className="text-[10px] text-[#6b7280] truncate block mt-0.5">
+                          {s.address}
+                        </span>
+                      )}
+                    </div>
+                    <div
+                      className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 border transition-all ${
+                        isChecked
+                          ? 'bg-[#00754A] border-[#00754A] text-white'
+                          : 'border-[#d1d5db] bg-white'
+                      }`}
+                    >
+                      {isChecked && <Check size={12} strokeWidth={3} />}
+                    </div>
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
-  const { currentUser, stores, fetchStores, deleteStore, staffList, fetchStaff } = useAuthContext();
+  const { currentUser, stores, fetchStores, deleteStore, staffList, fetchStaff, updateStaffMember } = useAuthContext();
   const [activeTab, setActiveTab] = useState('stores'); // 'stores' | 'staff'
 
   // New Store Form State
@@ -12,17 +178,54 @@ export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
   const [newStoreAddress, setNewStoreAddress] = useState('');
   const [newStorePhone, setNewStorePhone] = useState('');
   const [isCreatingStore, setIsCreatingStore] = useState(false);
+  const phoneInputRef = useRef(null);
 
   // New Staff Form State
   const [newStaffName, setNewStaffName] = useState('');
   const [newStaffEmail, setNewStaffEmail] = useState('');
   const [newStaffPassword, setNewStaffPassword] = useState('');
+  const [showStaffPassword, setShowStaffPassword] = useState(false);
   const [newStaffRole, setNewStaffRole] = useState('staff');
-  const [newStaffStoreId, setNewStaffStoreId] = useState(stores[0]?.id || 'all');
+  const [newStaffStoreIds, setNewStaffStoreIds] = useState(() => (stores[0]?.id ? [stores[0].id] : ['all']));
+  const hasInitializedStoresRef = useRef(false);
   const [isAddingStaff, setIsAddingStaff] = useState(false);
   const [lastCreatedStaffCredentials, setLastCreatedStaffCredentials] = useState(null);
 
+  // Edit Staff Access Level State
+  const [editingMemberId, setEditingMemberId] = useState(null);
+  const [editRole, setEditRole] = useState('staff');
+  const [editStaffStoreIds, setEditStaffStoreIds] = useState(['all']);
+  const [isSavingAccess, setIsSavingAccess] = useState(false);
+
+  useEffect(() => {
+    if (!hasInitializedStoresRef.current && stores.length > 0) {
+      setNewStaffStoreIds([stores[0].id]);
+      hasInitializedStoresRef.current = true;
+    }
+  }, [stores]);
+
+  // Synchronize staff directory and store locations with SQLite DB whenever modal opens or tab changes
+  useEffect(() => {
+    if (isOpen) {
+      fetchStaff();
+      fetchStores();
+    }
+  }, [isOpen, fetchStaff, fetchStores]);
+
+  useEffect(() => {
+    if (isOpen && activeTab === 'staff') {
+      fetchStaff();
+    }
+  }, [isOpen, activeTab, fetchStaff]);
+
   if (!isOpen) return null;
+
+  const getAuthHeaders = () => ({
+    'Content-Type': 'application/json',
+    'Authorization': `Bearer ${currentUser?.token || ''}`,
+    'x-user-id': currentUser?.id || '',
+    'x-user-email': currentUser?.email || ''
+  });
 
   const handleCreateStore = async (e) => {
     e.preventDefault();
@@ -31,11 +234,23 @@ export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
       return;
     }
 
+    if (newStorePhone.trim() && (isPhoneInvalid(newStorePhone) || !isPhoneComplete(newStorePhone))) {
+      alert(
+        isPhoneInvalid(newStorePhone)
+          ? 'Store phone number cannot contain extensions. Please provide a direct 10-digit phone number without extensions.'
+          : 'Please enter a complete 10-digit store contact phone number (or leave blank).'
+      );
+      if (phoneInputRef.current) {
+        phoneInputRef.current.focus();
+      }
+      return;
+    }
+
     setIsCreatingStore(true);
     try {
       const res = await fetch('/api/stores', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders(),
         body: JSON.stringify({
           name: newStoreName.trim(),
           locationCode: newStoreCode.trim().toUpperCase(),
@@ -72,25 +287,132 @@ export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
     }
   };
 
+  const handlePhoneChange = (e) => {
+    const input = e.target;
+    const rawValue = input.value;
+    const cursorPosition = input.selectionStart || 0;
+    const digitsBeforeCursor = rawValue.slice(0, cursorPosition).replace(/\D/g, '').length;
+    const hasPlus = rawValue.trim().startsWith('+');
+
+    const formatted = formatPhoneNumber(rawValue);
+    setNewStorePhone(formatted);
+
+    requestAnimationFrame(() => {
+      if (phoneInputRef.current) {
+        const newPos = getCursorPositionAfterFormatting(formatted, digitsBeforeCursor, hasPlus, cursorPosition, rawValue);
+        phoneInputRef.current.setSelectionRange(newPos, newPos);
+      }
+    });
+  };
+
+  const handlePhoneKeyDown = (e) => {
+    if (e.key === 'Backspace' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      const { selectionStart, selectionEnd, value } = e.currentTarget;
+      if (selectionStart === selectionEnd && selectionStart > 0) {
+        const prevChar = value[selectionStart - 1];
+        if (!/\d|\+/.test(prevChar)) {
+          e.preventDefault();
+          let targetIndex = selectionStart - 1;
+          while (targetIndex >= 0 && !/\d|\+/.test(value[targetIndex])) {
+            targetIndex--;
+          }
+          if (targetIndex >= 0) {
+            const rawBefore = value.slice(0, targetIndex);
+            const rawAfter = value.slice(selectionStart);
+            const digitsBefore = rawBefore.replace(/\D/g, '').length;
+            const newValue = rawBefore + rawAfter;
+            const formatted = formatPhoneNumber(newValue);
+            setNewStorePhone(formatted);
+            requestAnimationFrame(() => {
+              if (phoneInputRef.current) {
+                const newPos = getCursorPositionAfterFormatting(formatted, digitsBefore, formatted.startsWith('+'));
+                phoneInputRef.current.setSelectionRange(newPos, newPos);
+              }
+            });
+          }
+        }
+      }
+    } else if (e.key === 'Delete' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      const { selectionStart, selectionEnd, value } = e.currentTarget;
+      if (selectionStart === selectionEnd && selectionStart < value.length) {
+        const nextChar = value[selectionStart];
+        if (!/\d|\+/.test(nextChar)) {
+          e.preventDefault();
+          let targetIndex = selectionStart;
+          while (targetIndex < value.length && !/\d|\+/.test(value[targetIndex])) {
+            targetIndex++;
+          }
+          if (targetIndex < value.length) {
+            const rawBefore = value.slice(0, selectionStart);
+            const rawAfter = value.slice(targetIndex + 1);
+            const digitsBefore = rawBefore.replace(/\D/g, '').length;
+            const newValue = rawBefore + rawAfter;
+            const formatted = formatPhoneNumber(newValue);
+            setNewStorePhone(formatted);
+            requestAnimationFrame(() => {
+              if (phoneInputRef.current) {
+                const newPos = getCursorPositionAfterFormatting(formatted, digitsBefore, formatted.startsWith('+'));
+                phoneInputRef.current.setSelectionRange(newPos, newPos);
+              }
+            });
+          }
+        }
+      }
+    }
+  };
+
+  const handlePhonePaste = (e) => {
+    e.preventDefault();
+    const pastedText = e.clipboardData ? e.clipboardData.getData('text') : '';
+    const input = e.currentTarget;
+    const { selectionStart = 0, selectionEnd = 0, value = '' } = input;
+    const combined = value.slice(0, selectionStart) + pastedText + value.slice(selectionEnd);
+    const formatted = formatPhoneNumber(combined);
+    setNewStorePhone(formatted);
+    requestAnimationFrame(() => {
+      if (phoneInputRef.current) {
+        phoneInputRef.current.setSelectionRange(formatted.length, formatted.length);
+      }
+    });
+  };
+
+  const handleClearPhone = () => {
+    setNewStorePhone('');
+    if (phoneInputRef.current) {
+      phoneInputRef.current.focus();
+    }
+  };
+
   const handleAddStaff = async (e) => {
     e.preventDefault();
-    if (!newStaffName.trim() || !newStaffEmail.trim()) {
-      alert('Please provide Employee Name and Email');
+    if (!newStaffName.trim() || !newStaffEmail.trim() || !newStaffPassword.trim()) {
+      alert('Please provide Employee Name, Email, and Password (minimum 15 characters)');
       return;
     }
+    if (newStaffPassword.trim().length < 15) {
+      alert('Password must be at least 15 characters long');
+      return;
+    }
+
+    if (!newStaffStoreIds || newStaffStoreIds.length === 0) {
+      alert('Please select at least one assigned store location');
+      return;
+    }
+
+    const finalStoreId = newStaffStoreIds.includes('all') ? 'all' : newStaffStoreIds.join(',');
 
     setIsAddingStaff(true);
     setLastCreatedStaffCredentials(null);
     try {
       const res = await fetch('/api/staff', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders(),
         body: JSON.stringify({
           name: newStaffName.trim(),
           email: newStaffEmail.trim(),
           role: newStaffRole,
-          storeId: newStaffStoreId,
-          password: newStaffPassword.trim() || undefined
+          storeId: finalStoreId,
+          password: newStaffPassword.trim()
         })
       });
 
@@ -103,13 +425,20 @@ export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
       setLastCreatedStaffCredentials({
         name: newStaffName.trim(),
         email: newStaffEmail.trim(),
-        password: data.assignedPassword
+        role: newStaffRole,
+        storeId: finalStoreId,
+        password: newStaffPassword.trim()
       });
 
       setNewStaffName('');
       setNewStaffEmail('');
       setNewStaffPassword('');
-      if (onShowToast) onShowToast(`Team member added! Credentials generated.`);
+      // Do not default to 'all' locations; default to first store
+      setNewStaffStoreIds(stores[0]?.id ? [stores[0].id] : ['all']);
+      if (onShowToast) {
+        const roleLabel = newStaffRole === 'manager' ? 'Manager' : 'Staff';
+        onShowToast(`${roleLabel} account generated for ${newStaffName.trim()}!`);
+      }
     } catch (err) {
       alert(err.message);
     } finally {
@@ -117,46 +446,88 @@ export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
     }
   };
 
+  const handleAutoGeneratePassword = () => {
+    const generated = generateSecurePassword(16);
+    setNewStaffPassword(generated);
+    setShowStaffPassword(true);
+    if (onShowToast) onShowToast('Secure 16-character password generated!');
+  };
+
+  const handleCopyPassword = (pwd) => {
+    if (!pwd) return;
+    navigator.clipboard?.writeText(pwd);
+    if (onShowToast) onShowToast('Password copied to clipboard!');
+  };
+
   const handleDeleteStaff = async (memberId, memberName) => {
     if (!window.confirm(`Remove access for ${memberName}?`)) return;
     try {
-      const res = await fetch(`/api/staff/${memberId}`, { method: 'DELETE' });
-      if (res.ok) {
-        await fetchStaff();
-        if (onShowToast) onShowToast(`Access removed for ${memberName}`);
+      const res = await fetch(`/api/staff/${memberId}`, {
+        method: 'DELETE',
+        headers: getAuthHeaders()
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || 'Failed to remove team member');
       }
+      await fetchStaff();
+      if (onShowToast) onShowToast(`Access removed for ${memberName}`);
     } catch (err) {
-      alert('Failed to remove staff: ' + err.message);
+      alert(err.message);
     }
   };
 
-  const handleResetStaffPasscode = async (memberId, memberName) => {
-    const inputPasscode = window.prompt(
-      `Set new passcode for ${memberName}:\n(Leave blank to auto-generate a random secure passcode)`
-    );
-    if (inputPasscode === null) return; // user cancelled prompt
+  const handleStartEdit = (member) => {
+    setEditingMemberId(member.id);
+    setEditRole(member.role || 'staff');
+    setEditStaffStoreIds(parseStoreIds(member.storeId));
+  };
 
+  const handleCancelEdit = () => {
+    setEditingMemberId(null);
+  };
+
+  const handleSaveAccess = async (e, memberId, memberName) => {
+    e.preventDefault();
+    if (!editStaffStoreIds || editStaffStoreIds.length === 0) {
+      alert('Please select at least one assigned store location');
+      return;
+    }
+
+    const finalStoreId = editStaffStoreIds.includes('all') ? 'all' : editStaffStoreIds.join(',');
+
+    setIsSavingAccess(true);
     try {
-      const res = await fetch(`/api/staff/${memberId}/reset-password`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ newPassword: inputPasscode.trim() || undefined })
-      });
-
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'Failed to reset passcode');
+      if (updateStaffMember) {
+        await updateStaffMember(memberId, {
+          role: editRole,
+          storeId: finalStoreId
+        });
+      } else {
+        const res = await fetch(`/api/staff/${memberId}`, {
+          method: 'PATCH',
+          headers: getAuthHeaders(),
+          body: JSON.stringify({
+            role: editRole,
+            storeId: finalStoreId
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.error || 'Failed to update access level');
+        }
+        await fetchStaff();
       }
 
-      setLastCreatedStaffCredentials({
-        name: data.name,
-        email: data.email,
-        password: data.assignedPassword
-      });
-
-      if (onShowToast) onShowToast(`New passcode generated for ${memberName}!`);
+      setEditingMemberId(null);
+      if (onShowToast) {
+        const roleLabel = editRole === 'manager' ? 'Manager' : 'Staff';
+        onShowToast(`Access permissions updated for ${memberName} (${roleLabel})!`);
+      }
     } catch (err) {
-      alert('Error resetting passcode: ' + err.message);
+      alert(err.message);
+    } finally {
+      setIsSavingAccess(false);
     }
   };
 
@@ -168,25 +539,23 @@ export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
       onClick={onClose}
     >
       <div
-        className="w-full sm:max-w-2xl bg-[#f2f0eb] rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[92dvh] flex flex-col overflow-hidden animate-slide-up sm:animate-scale-up border border-[#e2dfd9]"
+        className="w-full sm:max-w-2xl bg-[#f2f0eb] rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[92dvh] sm:max-h-[88vh] flex flex-col overflow-hidden animate-slide-up sm:animate-scale-up border border-[#e2dfd9]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Mobile Grab Handle Pill */}
-        <div className="pt-2 sm:hidden flex justify-center">
-          <div className="w-12 h-1.5 bg-[#d1d5db] rounded-full" />
-        </div>
+        <div className="w-12 h-1.5 bg-[#d1d5db] rounded-full mx-auto my-2 sm:hidden shrink-0" />
 
         {/* Sticky Header */}
-        <div className="sticky top-0 z-20 bg-[#1E3932] text-white px-5 py-4 border-b border-[#2b5148] flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-full bg-[#00754A] flex items-center justify-center text-white">
-              <Building2 size={18} />
+        <div className="sticky top-0 z-20 bg-[#1E3932] text-white px-4 sm:px-5 py-3 sm:py-4 border-b border-[#2b5148] flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#00754A] flex items-center justify-center text-white shrink-0">
+              <Building2 size={17} />
             </div>
-            <div>
-              <h2 className="text-base sm:text-lg font-bold tracking-tight text-white leading-tight">
+            <div className="min-w-0">
+              <h2 className="text-sm xs:text-base sm:text-lg font-bold tracking-tight text-white leading-tight truncate">
                 Store Locations & Staff Management
               </h2>
-              <p className="text-xs text-[#d4e9e2]/80">
+              <p className="text-[11px] xs:text-xs text-[#d4e9e2]/80 truncate">
                 Configure your locations and onboard team members
               </p>
             </div>
@@ -194,7 +563,7 @@ export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
           <button
             type="button"
             onClick={onClose}
-            className="cursor-pointer w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-all min-h-[44px] min-w-[44px]"
+            className="cursor-pointer w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-all min-h-[44px] min-w-[44px] shrink-0"
             aria-label="Close"
           >
             <X size={18} />
@@ -202,13 +571,13 @@ export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
         </div>
 
         {/* Tab Navigation */}
-        <div className="bg-white border-b border-[#e2dfd9] px-5 py-2.5 flex items-center gap-2">
+        <div className="bg-white border-b border-[#e2dfd9] px-3 sm:px-5 py-2 flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0 touch-scroll">
           <button
             type="button"
             onClick={() => setActiveTab('stores')}
-            className={`cursor-pointer px-4 py-2 rounded-full text-xs font-bold transition-all min-h-[38px] flex items-center gap-1.5 ${
+            className={`cursor-pointer px-3.5 sm:px-4 py-2 rounded-full text-xs font-bold transition-all min-h-[44px] flex items-center gap-1.5 shrink-0 ${
               activeTab === 'stores'
-                ? 'bg-[#00754A] text-white shadow-sm'
+                ? 'bg-[#00754A] text-white shadow-xs'
                 : 'text-[#4b5563] hover:bg-[#f2f0eb]'
             }`}
           >
@@ -218,9 +587,9 @@ export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
           <button
             type="button"
             onClick={() => setActiveTab('staff')}
-            className={`cursor-pointer px-4 py-2 rounded-full text-xs font-bold transition-all min-h-[38px] flex items-center gap-1.5 ${
+            className={`cursor-pointer px-3.5 sm:px-4 py-2 rounded-full text-xs font-bold transition-all min-h-[44px] flex items-center gap-1.5 shrink-0 ${
               activeTab === 'staff'
-                ? 'bg-[#00754A] text-white shadow-sm'
+                ? 'bg-[#00754A] text-white shadow-xs'
                 : 'text-[#4b5563] hover:bg-[#f2f0eb]'
             }`}
           >
@@ -230,7 +599,7 @@ export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
         </div>
 
         {/* Scrollable Body */}
-        <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-6">
+        <div className="flex-1 overflow-y-auto overscroll-contain p-3.5 sm:p-6 space-y-5 sm:space-y-6 touch-scroll">
           {activeTab === 'stores' && (
             <>
               {/* Add Store Form */}
@@ -271,10 +640,14 @@ export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-bold text-[#374151] mb-1">
-                        Physical Address
-                      </label>
+                      <div className="flex items-center mb-1 min-h-[18px]">
+                        <label htmlFor="new-store-address" className="text-xs font-bold text-[#374151] flex items-center gap-1.5 cursor-pointer">
+                          <MapPin size={13} className="text-[#00754A]" />
+                          <span>Physical Address</span>
+                        </label>
+                      </div>
                       <input
+                        id="new-store-address"
                         type="text"
                         value={newStoreAddress}
                         onChange={(e) => setNewStoreAddress(e.target.value)}
@@ -283,16 +656,60 @@ export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-[#374151] mb-1">
-                        Contact Phone
-                      </label>
-                      <input
-                        type="tel"
-                        value={newStorePhone}
-                        onChange={(e) => setNewStorePhone(e.target.value)}
-                        placeholder="e.g. (555) 987-6543"
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#f9f9f9] border border-[#d1d5db] text-[#111827] text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#00754A] min-h-[44px]"
-                      />
+                      <div className="flex items-center justify-between mb-1 min-h-[18px]">
+                        <label htmlFor="new-store-phone" className="text-xs font-bold text-[#374151] flex items-center gap-1.5 cursor-pointer">
+                          <Phone size={13} className="text-[#00754A]" />
+                          <span>Contact Phone</span>
+                        </label>
+                        {newStorePhone && (
+                          isPhoneComplete(newStorePhone) ? (
+                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#00754A]">
+                              <Check size={12} strokeWidth={2.5} />
+                              <span>Ready</span>
+                            </span>
+                          ) : isPhoneInvalid(newStorePhone) ? (
+                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-600">
+                              <AlertCircle size={12} strokeWidth={2.5} />
+                              <span>Extensions not supported</span>
+                            </span>
+                          ) : (
+                            <span className="text-[11px] text-[#6b7280] font-medium">
+                              {newStorePhone.replace(/\D/g, '').length}/10 digits
+                            </span>
+                          )
+                        )}
+                      </div>
+                      <div className="relative flex items-center">
+                        <input
+                          id="new-store-phone"
+                          ref={phoneInputRef}
+                          type="tel"
+                          inputMode="tel"
+                          value={newStorePhone}
+                          onChange={handlePhoneChange}
+                          onKeyDown={handlePhoneKeyDown}
+                          onPaste={handlePhonePaste}
+                          placeholder="(555) 123-4567"
+                          maxLength={25}
+                          className={`w-full px-3.5 py-2.5 pr-10 rounded-xl bg-[#f9f9f9] border text-[#111827] text-base sm:text-sm font-mono tracking-tight focus:outline-none focus:ring-2 min-h-[44px] transition-colors ${
+                            isPhoneInvalid(newStorePhone)
+                              ? 'border-rose-400 focus:ring-rose-500 focus:border-rose-500'
+                              : 'border-[#d1d5db] focus:ring-[#00754A]'
+                          }`}
+                        />
+                        {newStorePhone && (
+                          <button
+                            type="button"
+                            onClick={handleClearPhone}
+                            aria-label="Clear phone number"
+                            className="absolute right-1 w-9 h-9 min-h-[44px] min-w-[44px] flex items-center justify-center text-[#9ca3af] hover:text-[#374151] active:scale-95 transition-all cursor-pointer rounded-full"
+                          >
+                            <span className="w-5 h-5 rounded-full bg-[#e5e7eb] hover:bg-[#d1d5db] flex items-center justify-center text-[#4b5563]">
+                              <X size={12} strokeWidth={2.5} />
+                            </span>
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </div>
 
@@ -353,14 +770,12 @@ export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
                       </div>
 
                       <div className="flex items-center gap-2 self-end sm:self-center">
-                        <span className="text-[11px] font-mono font-medium text-[#9ca3af]">
-                          ID: {store.id}
-                        </span>
                         <button
                           type="button"
                           onClick={() => handleDeleteStore(store.id, store.name)}
-                          className="cursor-pointer p-2 rounded-full text-rose-500 hover:bg-rose-50 hover:text-rose-700 transition-all min-h-[40px] min-w-[40px] flex items-center justify-center"
+                          className="cursor-pointer p-2.5 rounded-full text-rose-500 hover:bg-rose-50 hover:text-rose-700 transition-all min-h-[44px] min-w-[44px] flex items-center justify-center active:scale-[0.98]"
                           title="Delete store location"
+                          aria-label={`Delete ${store.name}`}
                         >
                           <Trash2 size={16} />
                         </button>
@@ -379,12 +794,35 @@ export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
                 <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-300 text-emerald-900 text-xs">
                   <div className="font-bold text-sm text-emerald-950 flex items-center gap-1.5 mb-1">
                     <Check size={16} className="text-emerald-700" />
-                    <span>Team Member Added Successfully!</span>
+                    <span>Team Member Account Generated Successfully!</span>
                   </div>
-                  <p className="mb-2">Share these login credentials with {lastCreatedStaffCredentials.name}:</p>
-                  <div className="p-2.5 rounded-xl bg-white border border-emerald-200 font-mono text-xs space-y-1">
-                    <div>Email: <strong>{lastCreatedStaffCredentials.email}</strong></div>
-                    <div>Password: <strong className="text-[#00754A]">{lastCreatedStaffCredentials.password}</strong></div>
+                  <p className="mb-2">User account created for {lastCreatedStaffCredentials.name} ({lastCreatedStaffCredentials.email}).</p>
+                  <div className="p-3 rounded-xl bg-white border border-emerald-200 text-xs text-[#1E3932] space-y-1.5">
+                    <div>
+                      Login Email: <span className="font-mono font-bold text-[#00754A]">{lastCreatedStaffCredentials.email}</span>
+                    </div>
+                    <div>
+                      Role & Location: <span className="font-bold capitalize">{lastCreatedStaffCredentials.role}</span> • <span>{formatAssignedStores(lastCreatedStaffCredentials.storeId, stores)}</span>
+                    </div>
+                    {lastCreatedStaffCredentials.password && (
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <div className="truncate">
+                          Initial Password: <span className="font-mono font-bold">{lastCreatedStaffCredentials.password}</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleCopyPassword(lastCreatedStaffCredentials.password)}
+                          className="cursor-pointer px-2.5 py-1 rounded-md bg-[#d4e9e2] text-[#006241] font-bold text-[11px] hover:bg-[#c1e0d3] flex items-center gap-1 shrink-0 transition-all active:scale-[0.98]"
+                        >
+                          <Copy size={11} />
+                          <span>Copy Password</span>
+                        </button>
+                      </div>
+                    )}
+                    <div className="text-[11px] text-[#4b5563] pt-1 flex items-start gap-1.5 border-t border-emerald-100 mt-1">
+                      <ShieldCheck size={14} className="text-[#00754A] shrink-0 mt-0.5" />
+                      <span><strong>Email Verification Active:</strong> When {lastCreatedStaffCredentials.name} attempts to sign in, they will be required to verify their email address before accessing the workplace.</span>
+                    </div>
                   </div>
                 </div>
               )}
@@ -425,50 +863,145 @@ export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-xs font-bold text-[#374151] mb-1">
-                        Role
-                      </label>
-                      <select
-                        value={newStaffRole}
-                        onChange={(e) => setNewStaffRole(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#f9f9f9] border border-[#d1d5db] text-[#111827] text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#00754A] min-h-[44px] cursor-pointer"
-                      >
-                        <option value="staff">Staff (Orders & pickups for assigned store)</option>
-                        <option value="manager">Manager (All stores & supplier queue)</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-[#374151] mb-1">
-                        Assigned Store Location
-                      </label>
-                      <select
-                        value={newStaffStoreId}
-                        onChange={(e) => setNewStaffStoreId(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#f9f9f9] border border-[#d1d5db] text-[#111827] text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#00754A] min-h-[44px] cursor-pointer"
-                      >
-                        <option value="all">All Locations (Global Access)</option>
-                        {stores.map((s) => (
-                          <option key={s.id} value={s.id}>
-                            {s.name} ({s.locationCode})
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-
                   <div>
                     <label className="block text-xs font-bold text-[#374151] mb-1">
-                      Initial Password / Passcode (Optional)
+                      Role
                     </label>
-                    <input
-                      type="text"
-                      value={newStaffPassword}
-                      onChange={(e) => setNewStaffPassword(e.target.value)}
-                      placeholder="Leave blank to auto-generate secure passcode"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#f9f9f9] border border-[#d1d5db] text-[#111827] text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#00754A] min-h-[44px]"
-                    />
+                    <select
+                      value={newStaffRole}
+                      onChange={(e) => setNewStaffRole(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#f9f9f9] border border-[#d1d5db] text-[#111827] text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#00754A] min-h-[44px] cursor-pointer"
+                    >
+                      <option value="staff">Staff (Orders & pickups for assigned location)</option>
+                      <option value="manager">Manager (Supplier queue & management operations for assigned location)</option>
+                    </select>
+                  </div>
+
+                  <StoreLocationSelector
+                    stores={stores}
+                    selectedStoreIds={newStaffStoreIds}
+                    onChange={setNewStaffStoreIds}
+                    label="Assigned Store Location(s)"
+                  />
+
+                  <div>
+                    <div className="flex items-center justify-between mb-1 gap-2 flex-wrap">
+                      <div className="flex items-center gap-2">
+                        <label className="block text-xs font-bold text-[#374151]">
+                          Account Password (min. 15 characters) *
+                        </label>
+                        {newStaffPassword.length > 0 && (
+                          <span className={`inline-flex items-center gap-1 text-[11px] font-semibold transition-all duration-150 ${
+                            newStaffPassword.trim().length >= 15 ? 'text-[#006241]' : 'text-[#c82014]'
+                          }`}>
+                            {newStaffPassword.trim().length >= 15 ? (
+                              <>
+                                <Check size={12} strokeWidth={3} className="text-[#00754A]" />
+                                <span>Requirement met</span>
+                              </>
+                            ) : (
+                              <>
+                                <X size={12} strokeWidth={3} className="text-[#c82014]" />
+                                <span>{15 - newStaffPassword.trim().length} more</span>
+                              </>
+                            )}
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={handleAutoGeneratePassword}
+                          className="cursor-pointer text-[11px] font-bold text-[#00754A] hover:underline flex items-center gap-1 min-h-[32px]"
+                          title="Auto-generate a secure 16-character password"
+                        >
+                          <Sparkles size={12} className="text-[#00754A]" />
+                          <span>Generate Password</span>
+                        </button>
+                        {newStaffPassword.trim().length >= 15 && (
+                          <button
+                            type="button"
+                            onClick={() => handleCopyPassword(newStaffPassword.trim())}
+                            className="cursor-pointer text-[11px] font-bold text-[#4b5563] hover:text-[#1E3932] flex items-center gap-1 min-h-[32px]"
+                            title="Copy password to clipboard"
+                          >
+                            <Copy size={11} />
+                            <span>Copy</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    <div className="relative">
+                      <input
+                        type={showStaffPassword ? 'text' : 'password'}
+                        required
+                        minLength={15}
+                        value={newStaffPassword}
+                        onChange={(e) => setNewStaffPassword(e.target.value)}
+                        placeholder="Minimum 15 characters"
+                        className={`w-full px-3.5 py-2.5 pr-20 rounded-xl bg-[#f9f9f9] text-[#111827] text-base sm:text-sm focus:outline-none transition-all duration-150 min-h-[44px] ${
+                          newStaffPassword.length === 0
+                            ? 'border border-[#d1d5db] focus:ring-2 focus:ring-[#00754A] focus:border-transparent'
+                            : newStaffPassword.trim().length >= 15
+                            ? 'border border-[#00754A] bg-[#00754A]/[0.02] focus:ring-2 focus:ring-[#00754A]/30'
+                            : 'border border-rose-400 bg-rose-50/[0.2] focus:ring-2 focus:ring-rose-200'
+                        }`}
+                      />
+                      <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
+                        {newStaffPassword.length > 0 && (
+                          newStaffPassword.trim().length >= 15 ? (
+                            <div
+                              className="w-6 h-6 rounded-full bg-[#d4e9e2] text-[#006241] flex items-center justify-center shadow-xs transition-all duration-200"
+                              title="Password meets length requirement (15+ characters)"
+                            >
+                              <Check size={13} strokeWidth={3} />
+                            </div>
+                          ) : (
+                            <div
+                              className="w-6 h-6 rounded-full bg-rose-100 text-[#c82014] flex items-center justify-center shadow-xs transition-all duration-200"
+                              title={`Must be at least 15 characters (${15 - newStaffPassword.trim().length} more)`}
+                            >
+                              <X size={13} strokeWidth={3} />
+                            </div>
+                          )
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setShowStaffPassword(!showStaffPassword)}
+                          className="cursor-pointer text-[#6b7280] hover:text-[#111827] p-1.5 rounded-lg hover:bg-black/5 min-h-[36px] min-w-[36px] flex items-center justify-center transition-colors"
+                          title={showStaffPassword ? 'Hide password' : 'Show password'}
+                        >
+                          {showStaffPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                        </button>
+                      </div>
+                    </div>
+                    {/* Micro requirement indicator line */}
+                    <div className="mt-1.5 flex items-center gap-1.5">
+                      {newStaffPassword.length === 0 ? (
+                        <p className="text-[11px] text-[#6b7280] flex items-center gap-1.5">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#9ca3af]" />
+                          <span>Must be 15 or more characters</span>
+                        </p>
+                      ) : newStaffPassword.trim().length >= 15 ? (
+                        <p className="text-[11px] font-semibold text-[#006241] flex items-center gap-1.5">
+                          <CheckCircle2 size={13} className="text-[#00754A] shrink-0" strokeWidth={2.5} />
+                          <span>Password meets length requirement (15+ characters)</span>
+                        </p>
+                      ) : (
+                        <p className="text-[11px] font-medium text-[#c82014] flex items-center gap-1.5">
+                          <XCircle size={13} className="text-[#c82014] shrink-0" strokeWidth={2.5} />
+                          <span>Must be 15 or more characters ({15 - newStaffPassword.trim().length} more needed)</span>
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Email Verification Requirement Notice */}
+                    <div className="mt-2.5 p-2.5 rounded-xl bg-[#eaf4ef]/70 border border-[#c1e0d3] text-xs text-[#006241] flex items-start gap-2">
+                      <ShieldCheck size={15} className="shrink-0 mt-0.5 text-[#00754A]" />
+                      <span className="text-[11px] leading-relaxed">
+                        <strong>Mandatory Email Verification:</strong> When this team member tries to sign in, they will be prompted to verify their email address before access is granted.
+                      </span>
+                    </div>
                   </div>
 
                   <div className="flex justify-end pt-1">
@@ -505,76 +1038,165 @@ export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
                     return (
                       <div
                         key={member.id}
-                        className="bg-white rounded-2xl p-4 border border-[#e2dfd9] flex items-center justify-between gap-3 shadow-xs"
+                        className="bg-white rounded-2xl p-3.5 sm:p-4 border border-[#e2dfd9] shadow-xs transition-all duration-150"
                       >
-                        <div className="flex items-center gap-3">
-                          <div
-                            className={`w-9 h-9 rounded-full flex items-center justify-center font-bold text-xs text-white ${
-                              isMgr ? 'bg-[#1E3932]' : 'bg-[#00754A]'
-                            }`}
-                          >
-                            {(member.name || 'U').substring(0, 2).toUpperCase()}
-                          </div>
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <span className="font-bold text-sm text-[#1E3932]">
-                                {member.name}
-                              </span>
-                              {isSelf && (
-                                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-900">
-                                  You
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div
+                              className={`w-9 h-9 rounded-full flex items-center justify-center font-bold text-xs text-white shrink-0 ${
+                                isMgr ? 'bg-[#1E3932]' : 'bg-[#00754A]'
+                              }`}
+                            >
+                              {(member.name || 'U').substring(0, 2).toUpperCase()}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                                <span className="font-bold text-sm text-[#1E3932] truncate">
+                                  {member.name}
                                 </span>
-                              )}
-                              <span
-                                className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
-                                  isMgr
-                                    ? 'bg-[#1E3932] text-[#d4e9e2]'
-                                    : 'bg-[#d4e9e2] text-[#006241]'
-                                }`}
-                              >
-                                {member.role}
-                              </span>
-                            </div>
-                            <div className="flex items-center gap-3 mt-1 text-xs text-[#6b7280]">
-                              <span className="flex items-center gap-1">
-                                <Mail size={12} />
-                                {member.email}
-                              </span>
-                              <span>•</span>
-                              <span>
-                                {member.storeId === 'all'
-                                  ? 'All Locations'
-                                  : assignedStore
-                                  ? assignedStore.name
-                                  : 'Assigned Store'}
-                              </span>
+                                {isSelf && (
+                                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 shrink-0">
+                                    You
+                                  </span>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => handleStartEdit(member)}
+                                  className={`cursor-pointer text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full shrink-0 transition-all active:scale-[0.96] hover:opacity-90 ${
+                                    isMgr
+                                      ? 'bg-[#1E3932] text-[#d4e9e2]'
+                                      : 'bg-[#d4e9e2] text-[#006241]'
+                                  }`}
+                                  title="Click to modify access level"
+                                >
+                                  {member.role}
+                                </button>
+                                {member.emailVerified === 0 ? (
+                                  <span
+                                    className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 shrink-0 inline-flex items-center gap-1"
+                                    title="Must verify email before first sign-in"
+                                  >
+                                    <Clock size={10} strokeWidth={2.5} />
+                                    <span>Pending Verification</span>
+                                  </span>
+                                ) : (
+                                  <span
+                                    className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#d4e9e2] text-[#006241] shrink-0 inline-flex items-center gap-1"
+                                    title="Email address verified"
+                                  >
+                                    <Check size={10} strokeWidth={3} />
+                                    <span>Verified</span>
+                                  </span>
+                                )}
+                              </div>
+                              <div className="flex items-center gap-2 sm:gap-3 mt-1 text-xs text-[#6b7280] flex-wrap">
+                                <span className="flex items-center gap-1 truncate max-w-[190px] xs:max-w-xs sm:max-w-none">
+                                  <Mail size={12} className="shrink-0" />
+                                  <span className="truncate">{member.email}</span>
+                                </span>
+                                <span>•</span>
+                                <span className="truncate">
+                                  {formatAssignedStores(member.storeId, stores)}
+                                </span>
+                              </div>
                             </div>
                           </div>
-                        </div>
 
-                        <div className="flex items-center gap-1">
-                          {/* Reset Passcode Button */}
-                          <button
-                            type="button"
-                            onClick={() => handleResetStaffPasscode(member.id, member.name)}
-                            className="cursor-pointer p-2 rounded-full text-[#4b5563] hover:text-[#00754A] hover:bg-[#d4e9e2]/30 transition-all min-h-[44px] min-w-[44px] flex items-center justify-center"
-                            title="Reset / Regenerate login passcode"
-                          >
-                            <KeyRound size={16} />
-                          </button>
-
-                          {/* Remove Button (don't allow removing own account) */}
-                          {!isSelf && (
+                          <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
+                            {/* Edit Access Button */}
                             <button
                               type="button"
-                              onClick={() => handleDeleteStaff(member.id, member.name)}
-                              className="cursor-pointer p-2 rounded-full text-rose-500 hover:bg-rose-50 hover:text-rose-700 transition-all min-h-[44px] min-w-[44px] flex items-center justify-center"
-                              title="Remove team member access"
+                              onClick={() => (editingMemberId === member.id ? handleCancelEdit() : handleStartEdit(member))}
+                              className={`cursor-pointer px-3 py-2 rounded-full text-xs font-bold transition-all min-h-[44px] flex items-center gap-1.5 active:scale-[0.97] ${
+                                editingMemberId === member.id
+                                  ? 'bg-[#1E3932] text-white shadow-xs'
+                                  : 'text-[#00754A] bg-[#f2f0eb] hover:bg-[#d4e9e2]'
+                              }`}
+                              title="Modify access level and assigned locations"
+                              aria-label={`Modify access level for ${member.name}`}
                             >
-                              <Trash2 size={16} />
+                              <Edit2 size={13} />
+                              <span className="text-[11px]">Edit Access</span>
                             </button>
-                          )}
+
+                            {/* Remove Button (don't allow removing own account) */}
+                            {!isSelf && (
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteStaff(member.id, member.name)}
+                                className="cursor-pointer p-2 rounded-full text-rose-500 hover:bg-rose-50 hover:text-rose-700 transition-all min-h-[44px] min-w-[44px] flex items-center justify-center active:scale-[0.98]"
+                                title="Remove team member access"
+                                aria-label={`Remove ${member.name}`}
+                              >
+                                <Trash2 size={16} />
+                              </button>
+                            )}
+                          </div>
                         </div>
+
+                        {/* Inline Access Level Editor */}
+                        {editingMemberId === member.id && (
+                          <form
+                            onSubmit={(e) => handleSaveAccess(e, member.id, member.name)}
+                            className="mt-3.5 pt-3.5 border-t border-[#e2dfd9] space-y-3 bg-[#f2f0eb]/60 p-3 sm:p-4 rounded-xl border border-[#e2dfd9]"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="text-xs font-bold text-[#1E3932] flex items-center gap-1.5">
+                                <ShieldCheck size={15} className="text-[#00754A]" />
+                                <span>Modify Access Level & Permissions for {member.name}</span>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={handleCancelEdit}
+                                className="cursor-pointer text-[#6b7280] hover:text-[#1E3932] p-1 rounded-full hover:bg-black/5"
+                                aria-label="Cancel editing"
+                              >
+                                <X size={14} />
+                              </button>
+                            </div>
+
+                            <div className="space-y-3">
+                              <div>
+                                <label className="block text-xs font-bold text-[#374151] mb-1">
+                                  Access Role
+                                </label>
+                                <select
+                                  value={editRole}
+                                  onChange={(e) => setEditRole(e.target.value)}
+                                  className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#d1d5db] text-[#111827] text-base sm:text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#00754A] min-h-[44px] cursor-pointer"
+                                >
+                                  <option value="staff">Staff (Orders & pickups for assigned location)</option>
+                                  <option value="manager">Manager (Supplier queue & management operations for assigned location)</option>
+                                </select>
+                              </div>
+
+                              <StoreLocationSelector
+                                stores={stores}
+                                selectedStoreIds={editStaffStoreIds}
+                                onChange={setEditStaffStoreIds}
+                                label="Assigned Store Location(s)"
+                              />
+                            </div>
+
+                            <div className="flex items-center justify-end gap-2 pt-1">
+                              <button
+                                type="button"
+                                onClick={handleCancelEdit}
+                                className="cursor-pointer px-4 py-2 rounded-full border border-[#d1d5db] text-[#4b5563] hover:bg-[#edebe5] text-xs font-bold transition-all min-h-[44px] active:scale-[0.97]"
+                              >
+                                Cancel
+                              </button>
+                              <button
+                                type="submit"
+                                disabled={isSavingAccess}
+                                className="cursor-pointer px-5 py-2 rounded-full bg-[#00754A] hover:bg-[#006241] text-white text-xs font-bold transition-all min-h-[44px] flex items-center gap-1.5 shadow-xs active:scale-[0.97]"
+                              >
+                                <Check size={14} />
+                                <span>{isSavingAccess ? 'Updating...' : 'Save Access Level'}</span>
+                              </button>
+                            </div>
+                          </form>
+                        )}
                       </div>
                     );
                   })
@@ -585,11 +1207,11 @@ export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
         </div>
 
         {/* Sticky Action Footer */}
-        <div className="sticky bottom-0 z-20 bg-white border-t border-[#e2dfd9] px-5 py-3 flex items-center justify-end pb-safe">
+        <div className="sticky bottom-0 z-20 bg-white border-t border-[#e2dfd9] px-4 sm:px-5 py-3 flex items-center justify-end pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] shrink-0">
           <button
             type="button"
             onClick={onClose}
-            className="cursor-pointer px-6 py-2.5 rounded-full bg-[#1E3932] hover:bg-[#162a25] text-white text-xs font-bold min-h-[44px]"
+            className="cursor-pointer w-full sm:w-auto px-6 py-2.5 rounded-full bg-[#1E3932] hover:bg-[#162a25] text-white text-xs font-bold min-h-[44px] flex items-center justify-center active:scale-[0.98]"
           >
             Done
           </button>
