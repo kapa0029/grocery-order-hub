@@ -22,17 +22,17 @@ export default function OrderCard({
 
   const orderStore = stores.find((s) => s.id === order.storeId);
 
-  let cardBorder = 'border-[var(--hairline)] hover:border-[var(--ink-muted)]/40';
-  let cardBg = 'bg-[var(--surface-1)]';
+  let cardBorder = 'border-[var(--hairline)] hover:border-[var(--hairline-strong)]';
+  let cardBg = 'bg-[var(--canvas)]';
   if (isCompleted) {
-    cardBg = 'bg-[var(--surface-1)]/70 opacity-80';
+    cardBg = 'bg-[var(--canvas-soft)] opacity-80';
   } else if (isCancelled) {
-    cardBg = 'bg-[var(--surface-1)]/70 opacity-75';
+    cardBg = 'bg-[var(--canvas-soft)] opacity-75';
     cardBorder = 'border-[var(--semantic-danger)]/40';
   } else if (isDueToday) {
-    cardBorder = 'border-[var(--semantic-success)]/50';
+    cardBorder = 'border-[var(--semantic-success)]/45';
   } else if (isPastDue) {
-    cardBorder = 'border-[var(--semantic-warning)]/60';
+    cardBorder = 'border-[var(--accent)]/60';
   }
 
   const pickupDisplay = order.pickupDate
@@ -41,25 +41,24 @@ export default function OrderCard({
 
   return (
     <article
-      className={`${cardBg} rounded-[var(--r-xl)] p-3.5 sm:p-5 border ${cardBorder} mb-3 sm:mb-3.5 transition-all duration-150 relative min-w-0`}
-      style={{ boxShadow: 'var(--edge-light)' }}
+      className={`${cardBg} rounded-[var(--r-xl)] p-4 sm:p-5 border ${cardBorder} mb-3 sm:mb-3.5 transition-all duration-150 relative min-w-0`}
     >
       {/* Top Row: Customer Info & Status Tags */}
       <div className="flex items-start justify-between gap-2 mb-3">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-            <span className="font-mono tabular-nums text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[var(--surface-3)] border border-[var(--hairline)] text-[var(--ink)] shrink-0">
+            <span className="font-mono tabular-nums text-xs font-medium px-2.5 py-0.5 rounded-full bg-[var(--surface-chip)] border border-[var(--hairline)] text-[var(--ink)] shrink-0">
               #{order.shortCode}
             </span>
             {orderStore && stores.length > 1 && (
               <span
-                className="font-mono text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[var(--surface-2)] border border-[var(--hairline)] text-[var(--ink-muted)] shrink-0"
+                className="font-mono text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[var(--canvas-soft)] border border-[var(--hairline)] text-[var(--ink-subtle)] shrink-0"
                 title={`Location: ${orderStore.name}`}
               >
                 {orderStore.locationCode}
               </span>
             )}
-            <span className="text-[15px] sm:text-base font-semibold text-[var(--ink)] tracking-tight break-words min-w-0">
+            <span className="text-[15px] sm:text-base font-medium text-[var(--ink)] tracking-[-0.01em] break-words min-w-0">
               {order.customerName}
             </span>
             {isCancelled && (
@@ -78,9 +77,9 @@ export default function OrderCard({
           <div className="flex items-center gap-2 mt-1.5 flex-wrap">
             <a
               href={`tel:${order.customerPhone}`}
-              className="cursor-pointer inline-flex items-center gap-1.5 text-xs text-[var(--accent-blue)] hover:underline font-mono tabular-nums font-medium py-1 px-2 -ml-1 rounded-[var(--r-md)] hover:bg-[var(--surface-2)] transition-colors min-h-[44px]"
+              className="cursor-pointer inline-flex items-center gap-1.5 text-xs text-[var(--ink)] underline decoration-[var(--accent)] underline-offset-4 font-mono tabular-nums font-medium py-1 px-2 -ml-1 rounded-full hover:bg-[var(--canvas-soft)] transition-colors min-h-[44px]"
             >
-              <Phone size={13} className="shrink-0" />
+              <Phone size={13} className="shrink-0 text-[var(--accent)]" />
               <span>{order.customerPhone}</span>
             </a>
 
@@ -102,11 +101,11 @@ export default function OrderCard({
         {/* Right tags */}
         <div className="flex flex-col items-end gap-1.5 shrink-0 pl-1">
           {isPaid ? (
-            <span className="text-[10px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[var(--semantic-success-bg)] text-[var(--semantic-success)]">
+            <span className="text-[10px] font-mono font-semibold uppercase tracking-[0.02em] px-2.5 py-0.5 rounded-full bg-[var(--semantic-success-bg)] text-[var(--semantic-success)]">
               Paid
             </span>
           ) : (
-            <span className="text-[10px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[var(--semantic-warning-bg)] text-[var(--semantic-warning)] border border-[var(--semantic-warning)]/30">
+            <span className="text-[10px] font-mono font-semibold uppercase tracking-[0.02em] px-2.5 py-0.5 rounded-full bg-[var(--accent-wash)] text-[var(--accent)] border border-[var(--accent-line)]">
               Unpaid
             </span>
           )}
@@ -118,7 +117,7 @@ export default function OrderCard({
       </div>
 
       {/* Items Preview */}
-      <div className="bg-[var(--surface-2)] rounded-[var(--r-md)] p-3 border border-[var(--hairline-soft)] mb-3">
+      <div className="bg-[var(--canvas-soft)] rounded-[var(--r-md)] p-3 border border-[var(--hairline)] mb-3">
         <p className="font-mono text-xs sm:text-sm text-[var(--ink)] whitespace-pre-line break-words leading-relaxed">
           {order.items}
         </p>
@@ -126,9 +125,9 @@ export default function OrderCard({
 
       {/* Special Notes */}
       {order.notes && (
-        <div className="text-xs text-[var(--semantic-warning)] bg-[var(--semantic-warning-bg)] border border-[var(--semantic-warning)]/25 rounded-[var(--r-md)] px-3 py-2 mb-3 flex items-start gap-2">
+        <div className="text-xs text-[var(--ink-muted)] bg-[var(--accent-wash)] border border-[var(--accent-line)] rounded-[var(--r-md)] px-3 py-2 mb-3 flex items-start gap-2">
           <span className="shrink-0">💬</span>
-          <span className="break-words text-[var(--ink)]/90">{order.notes}</span>
+          <span className="break-words text-[var(--ink)]">{order.notes}</span>
         </div>
       )}
 
@@ -139,8 +138,8 @@ export default function OrderCard({
             order.supplierOrderStatus === 'arrived'
               ? 'bg-[var(--semantic-success-bg)] border-[var(--semantic-success)]/30 text-[var(--semantic-success)]'
               : order.supplierOrderStatus === 'ordered'
-              ? 'bg-[var(--accent-blue-ring)] border-[var(--accent-blue)]/30 text-[var(--accent-blue)]'
-              : 'bg-[var(--semantic-warning-bg)] border-[var(--semantic-warning)]/30 text-[var(--semantic-warning)]'
+              ? 'bg-[var(--canvas-soft)] border-[var(--hairline-strong)] text-[var(--ink)]'
+              : 'bg-[var(--accent-tint)] border-[var(--accent-line)] text-[var(--ink)]'
           }`}
         >
           <div className="flex items-center gap-1.5 flex-wrap">
@@ -240,7 +239,7 @@ export default function OrderCard({
         {!isCompleted && !isCancelled && (
           <button
             type="button"
-            className="cursor-pointer px-5 py-2.5 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--on-primary)] font-semibold text-xs tracking-wide transition-all duration-150 active:scale-[0.97] min-h-[44px] flex items-center justify-center gap-1.5"
+            className="cursor-pointer px-5 py-2.5 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--on-primary)] font-medium text-xs tracking-wide transition-all duration-150 active:scale-[0.97] min-h-[44px] flex items-center justify-center gap-1.5"
             onClick={() => onOpenHandover(order)}
           >
             <span>Handover & Collect</span>

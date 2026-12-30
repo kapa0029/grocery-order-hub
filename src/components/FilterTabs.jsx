@@ -26,13 +26,13 @@ export default function FilterTabs({ currentTab, onSelectTab, isManager, counts 
             type="button"
             className={`cursor-pointer whitespace-nowrap px-4 py-2 rounded-full text-xs transition-all duration-150 shrink-0 min-h-[44px] inline-flex items-center justify-center active:scale-[0.97] border ${
               isActive
-                ? 'bg-[var(--primary)] text-[var(--on-primary)] border-[var(--primary)] font-semibold'
-                : 'bg-[var(--surface-1)] text-[var(--ink-muted)] border-[var(--hairline)] hover:text-[var(--ink)] hover:bg-[var(--surface-2)] font-medium'
+                ? 'bg-[var(--primary)] text-[var(--on-primary)] border-[var(--primary)] font-medium'
+                : 'bg-[var(--canvas-soft)] text-[var(--ink-muted)] border-[var(--hairline)] hover:text-[var(--ink)] hover:bg-[var(--surface-muted)] font-medium'
             }`}
             onClick={() => onSelectTab(tab.id)}
           >
             {tab.isArchive && (
-              <Archive size={13} className={`shrink-0 mr-1.5 ${isActive ? 'text-[var(--on-primary)]' : 'text-[var(--ink-muted)]'}`} />
+              <Archive size={13} className={`shrink-0 mr-1.5 ${isActive ? 'text-[var(--on-primary)]' : 'text-[var(--ink-subtle)]'}`} />
             )}
             <span>{tab.label}</span>
             {tab.count !== undefined && tab.count > 0 && (
@@ -40,7 +40,7 @@ export default function FilterTabs({ currentTab, onSelectTab, isManager, counts 
                 className={`ml-1.5 px-1.5 py-0.5 rounded-full font-mono tabular-nums text-[10px] font-semibold leading-none ${
                   isActive
                     ? 'bg-white/20 text-[var(--on-primary)]'
-                    : 'bg-[var(--surface-2)] text-[var(--ink)]'
+                    : 'bg-[var(--surface-chip)] text-[var(--ink)]'
                 }`}
               >
                 {tab.count}

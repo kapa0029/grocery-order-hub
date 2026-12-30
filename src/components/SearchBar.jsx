@@ -15,7 +15,7 @@ export default function SearchBar({ searchQuery, onSearchChange, onOpenNewOrder 
           placeholder="Search customer, phone, item..."
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
-          className="w-full pl-10 pr-11 py-2.5 bg-[var(--surface-1)] border border-[var(--hairline)] rounded-full text-base sm:text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:outline-none focus:border-[var(--accent-blue)] focus:shadow-[var(--shadow-blue-ring)] transition-all min-h-[44px]"
+          className="w-full pl-10 pr-11 py-2.5 bg-[var(--canvas)] border border-[var(--input-border)] rounded-full text-base sm:text-sm text-[var(--ink)] placeholder:text-[var(--ink-subtle)] focus:outline-none focus:border-[var(--accent)] focus:shadow-[var(--shadow-accent-ring)] transition-all min-h-[44px]"
           autoComplete="off"
           spellCheck="false"
         />
@@ -34,7 +34,7 @@ export default function SearchBar({ searchQuery, onSearchChange, onOpenNewOrder 
       {/* Desktop/Tablet Primary CTA (hidden on mobile where BottomDock provides + New) */}
       <button
         type="button"
-        className="hidden sm:inline-flex cursor-pointer items-center justify-center gap-1.5 px-5 py-2.5 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--on-primary)] font-semibold text-sm active:scale-[0.97] transition-all min-h-[44px] shrink-0"
+        className="hidden sm:inline-flex cursor-pointer items-center justify-center gap-1.5 px-5 py-2.5 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--on-primary)] font-medium text-sm active:scale-[0.97] transition-all min-h-[44px] shrink-0"
         onClick={onOpenNewOrder}
         aria-label="Add new order"
       >

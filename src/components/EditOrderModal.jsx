@@ -289,13 +289,13 @@ export default function EditOrderModal({
           {stores.length > 1 && (
             <div className="bg-[var(--surface-2)] rounded-[var(--r-lg)] p-3.5 border border-[var(--hairline)]">
               <label className="block text-xs font-semibold text-[var(--ink-muted)] mb-1.5 flex items-center gap-1.5">
-                <Store size={13} className="text-[var(--accent-blue)]" />
+                <Store size={13} className="text-[var(--accent)]" />
                 <span>Assigned Store Location</span>
               </label>
               <select
                 value={storeId}
                 onChange={(e) => setStoreId(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-[var(--r-md)] bg-[var(--surface-1)] border border-[var(--hairline)] text-[var(--ink)] text-base sm:text-sm font-medium focus:outline-none focus:border-[var(--accent-blue)] focus:shadow-[var(--shadow-blue-ring)] min-h-[44px] cursor-pointer"
+                className="w-full px-3 py-2.5 rounded-[var(--r-md)] bg-[var(--surface-1)] border border-[var(--hairline)] text-[var(--ink)] text-base sm:text-sm font-medium focus:outline-none focus:border-[var(--accent)] focus:shadow-[var(--shadow-accent-ring)] min-h-[44px] cursor-pointer"
               >
                 {stores.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -321,14 +321,14 @@ export default function EditOrderModal({
                 value={customerName}
                 onChange={(e) => setCustomerName(e.target.value)}
                 onFocus={handleInputFocus}
-                className="w-full px-3.5 py-2.5 rounded-[var(--r-md)] bg-[var(--surface-1)] border border-[var(--hairline)] text-[var(--ink)] text-base sm:text-sm focus:outline-none focus:border-[var(--accent-blue)] focus:shadow-[var(--shadow-blue-ring)] min-h-[44px]"
+                className="w-full px-3.5 py-2.5 rounded-[var(--r-md)] bg-[var(--surface-1)] border border-[var(--hairline)] text-[var(--ink)] text-base sm:text-sm focus:outline-none focus:border-[var(--accent)] focus:shadow-[var(--shadow-accent-ring)] min-h-[44px]"
               />
             </div>
 
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <label htmlFor="edit-customer-phone" className="text-xs font-medium text-[var(--ink)] flex items-center gap-1.5 cursor-pointer">
-                  <Phone size={13} className="text-[var(--accent-blue)]" />
+                  <Phone size={13} className="text-[var(--accent)]" />
                   <span>Phone Number *</span>
                 </label>
                 {customerPhone && (
@@ -365,8 +365,8 @@ export default function EditOrderModal({
                   maxLength={25}
                   className={`w-full px-3.5 py-2.5 pr-11 rounded-[var(--r-md)] bg-[var(--surface-1)] border text-[var(--ink)] text-base sm:text-sm font-mono tabular-nums tracking-tight focus:outline-none min-h-[44px] transition-colors ${
                     isPhoneInvalid(customerPhone)
-                      ? 'border-[var(--semantic-danger)] focus:shadow-[var(--shadow-blue-ring)]'
-                      : 'border-[var(--hairline)] focus:border-[var(--accent-blue)] focus:shadow-[var(--shadow-blue-ring)]'
+                      ? 'border-[var(--semantic-danger)] focus:shadow-[var(--shadow-accent-ring)]'
+                      : 'border-[var(--hairline)] focus:border-[var(--accent)] focus:shadow-[var(--shadow-accent-ring)]'
                   }`}
                 />
                 {customerPhone && (
@@ -396,7 +396,7 @@ export default function EditOrderModal({
               value={items}
               onChange={(e) => setItems(e.target.value)}
               onFocus={handleInputFocus}
-              className="w-full px-3.5 py-2.5 rounded-[var(--r-md)] bg-[var(--surface-1)] border border-[var(--hairline)] text-[var(--ink)] text-base sm:text-sm focus:outline-none focus:border-[var(--accent-blue)] focus:shadow-[var(--shadow-blue-ring)] min-h-[88px]"
+              className="w-full px-3.5 py-2.5 rounded-[var(--r-md)] bg-[var(--surface-1)] border border-[var(--hairline)] text-[var(--ink)] text-base sm:text-sm focus:outline-none focus:border-[var(--accent)] focus:shadow-[var(--shadow-accent-ring)] min-h-[88px]"
             />
           </div>
 
@@ -416,7 +416,7 @@ export default function EditOrderModal({
                   value={pickupDate}
                   onChange={(e) => setPickupDate(e.target.value)}
                   onFocus={handleInputFocus}
-                  className="w-full px-3 py-2.5 rounded-[var(--r-md)] bg-[var(--surface-1)] border border-[var(--hairline)] text-[var(--ink)] text-base sm:text-sm focus:outline-none focus:border-[var(--accent-blue)] focus:shadow-[var(--shadow-blue-ring)] min-h-[44px]"
+                  className="w-full px-3 py-2.5 rounded-[var(--r-md)] bg-[var(--surface-1)] border border-[var(--hairline)] text-[var(--ink)] text-base sm:text-sm focus:outline-none focus:border-[var(--accent)] focus:shadow-[var(--shadow-accent-ring)] min-h-[44px]"
                 />
               </div>
               <div>
@@ -428,7 +428,7 @@ export default function EditOrderModal({
                   value={pickupTime}
                   onChange={(e) => setPickupTime(e.target.value)}
                   onFocus={handleInputFocus}
-                  className="w-full px-3 py-2.5 rounded-[var(--r-md)] bg-[var(--surface-1)] border border-[var(--hairline)] text-[var(--ink)] text-base sm:text-sm focus:outline-none focus:border-[var(--accent-blue)] focus:shadow-[var(--shadow-blue-ring)] min-h-[44px]"
+                  className="w-full px-3 py-2.5 rounded-[var(--r-md)] bg-[var(--surface-1)] border border-[var(--hairline)] text-[var(--ink)] text-base sm:text-sm focus:outline-none focus:border-[var(--accent)] focus:shadow-[var(--shadow-accent-ring)] min-h-[44px]"
                 />
               </div>
             </div>
@@ -472,7 +472,7 @@ export default function EditOrderModal({
                   type="checkbox"
                   checked={requiresSupplierOrder}
                   onChange={(e) => setRequiresSupplierOrder(e.target.checked)}
-                  className="w-5 h-5 rounded accent-[var(--accent-blue)] cursor-pointer shrink-0"
+                  className="w-5 h-5 rounded accent-[var(--accent)] cursor-pointer shrink-0"
                 />
                 <div>
                   <span className="text-xs font-semibold text-[var(--ink)] block">
@@ -492,7 +492,7 @@ export default function EditOrderModal({
                   <select
                     value={supplierOrderStatus}
                     onChange={(e) => setSupplierOrderStatus(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-[var(--r-md)] bg-[var(--surface-1)] border border-[var(--hairline)] text-[var(--ink)] text-base sm:text-sm focus:outline-none focus:border-[var(--accent-blue)] focus:shadow-[var(--shadow-blue-ring)] min-h-[44px] cursor-pointer"
+                    className="w-full px-3 py-2.5 rounded-[var(--r-md)] bg-[var(--surface-1)] border border-[var(--hairline)] text-[var(--ink)] text-base sm:text-sm focus:outline-none focus:border-[var(--accent)] focus:shadow-[var(--shadow-accent-ring)] min-h-[44px] cursor-pointer"
                   >
                     <option value="pending">⏳ Needs to be Ordered</option>
                     <option value="ordered">🚚 Ordered with Distributor (In Transit)</option>
@@ -513,7 +513,7 @@ export default function EditOrderModal({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               onFocus={handleInputFocus}
-              className="w-full px-3.5 py-2.5 rounded-[var(--r-md)] bg-[var(--surface-1)] border border-[var(--hairline)] text-[var(--ink)] text-base sm:text-sm focus:outline-none focus:border-[var(--accent-blue)] focus:shadow-[var(--shadow-blue-ring)] min-h-[44px]"
+              className="w-full px-3.5 py-2.5 rounded-[var(--r-md)] bg-[var(--surface-1)] border border-[var(--hairline)] text-[var(--ink)] text-base sm:text-sm focus:outline-none focus:border-[var(--accent)] focus:shadow-[var(--shadow-accent-ring)] min-h-[44px]"
             />
           </div>
         </div>

@@ -22,24 +22,23 @@ export default function ArchivedOrdersView({
     <div className="space-y-3.5 animate-fade-in">
       {/* 1. Informational Archive Policy Banner */}
       <div
-        className="bg-[var(--surface-1)] border border-[var(--hairline)] rounded-[var(--r-xl)] p-4 sm:p-5 text-[var(--ink)]"
-        style={{ boxShadow: 'var(--edge-light)' }}
+        className="bg-[var(--canvas-soft)] border border-[var(--hairline)] rounded-[var(--r-xl)] p-4 sm:p-5 text-[var(--ink)]"
       >
         <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-full bg-[var(--surface-2)] border border-[var(--hairline)] text-[var(--ink)] flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-full bg-[var(--canvas)] border border-[var(--hairline)] text-[var(--ink)] flex items-center justify-center shrink-0">
             <Archive size={18} />
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-sm sm:text-base font-semibold text-[var(--ink)] tracking-tight">
+              <h2 className="text-sm sm:text-base font-medium text-[var(--ink)] tracking-[-0.02em]">
                 Archived Orders (30-Day Retention)
               </h2>
-              <span className="text-[10px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[var(--surface-3)] border border-[var(--hairline)] text-[var(--ink-muted)]">
+              <span className="text-[10px] font-mono font-semibold uppercase tracking-[0.02em] px-2.5 py-0.5 rounded-full bg-[var(--canvas)] border border-dashed border-[var(--accent)] text-[var(--ink)]">
                 30-Day Retention
               </span>
             </div>
             <p className="text-xs sm:text-sm text-[var(--ink-muted)] mt-1.5 leading-relaxed">
-              Deleted orders are safely preserved here for <strong className="text-[var(--ink)]">30 days</strong> before permanent removal. You can inspect order histories or restore any order back to active status at any time.
+              Deleted orders are safely preserved here for <strong className="font-medium text-[var(--ink)]">30 days</strong> before permanent removal. You can inspect order histories or restore any order back to active status at any time.
             </p>
           </div>
         </div>
@@ -48,13 +47,12 @@ export default function ArchivedOrdersView({
       {/* 2. Archived Order List */}
       {archivedOrders.length === 0 ? (
         <div
-          className="bg-[var(--surface-1)] rounded-[var(--r-xl)] p-8 sm:p-12 text-center border border-[var(--hairline)] my-4"
-          style={{ boxShadow: 'var(--edge-light)' }}
+          className="bg-[var(--canvas)] rounded-[var(--r-xl)] p-8 sm:p-12 text-center border border-[var(--hairline)] my-4"
         >
-          <div className="w-14 h-14 rounded-full bg-[var(--surface-2)] border border-[var(--hairline)] flex items-center justify-center text-[var(--ink-muted)] mx-auto mb-3">
+          <div className="w-14 h-14 rounded-full bg-[var(--canvas-soft)] border border-[var(--hairline)] flex items-center justify-center text-[var(--ink-subtle)] mx-auto mb-3">
             <PackageOpen size={26} />
           </div>
-          <h3 className="text-base font-semibold text-[var(--ink)]">
+          <h3 className="text-base font-medium text-[var(--ink)]">
             No archived orders found.
           </h3>
           <p className="text-xs sm:text-sm text-[var(--ink-muted)] max-w-sm mx-auto mt-1">
@@ -73,8 +71,7 @@ export default function ArchivedOrdersView({
             return (
               <article
                 key={order.id}
-                className="bg-[var(--surface-1)] rounded-[var(--r-xl)] p-4 sm:p-5 border border-[var(--hairline)] hover:border-[var(--ink-muted)]/40 transition-all duration-150 relative min-w-0"
-                style={{ boxShadow: 'var(--edge-light)' }}
+                className="bg-[var(--canvas)] rounded-[var(--r-xl)] p-4 sm:p-5 border border-[var(--hairline)] hover:border-[var(--hairline-strong)] transition-all duration-150 relative min-w-0"
               >
                 {/* Retention Alert Ribbon */}
                 <div className="flex items-center justify-between gap-2 mb-3 pb-2.5 border-b border-[var(--hairline-soft)] flex-wrap">
@@ -130,9 +127,9 @@ export default function ArchivedOrdersView({
                     <div className="flex items-center gap-2 mt-1.5 flex-wrap">
                       <a
                         href={`tel:${order.customerPhone}`}
-                        className="cursor-pointer inline-flex items-center gap-1.5 text-xs text-[var(--accent-blue)] hover:underline font-mono tabular-nums font-medium py-1 px-2 -ml-1 rounded-[var(--r-md)] hover:bg-[var(--surface-2)] transition-colors min-h-[44px]"
+                        className="cursor-pointer inline-flex items-center gap-1.5 text-xs text-[var(--ink)] underline decoration-[var(--accent)] underline-offset-4 font-mono tabular-nums font-medium py-1 px-2 -ml-1 rounded-full hover:bg-[var(--canvas-soft)] transition-colors min-h-[44px]"
                       >
-                        <Phone size={13} className="shrink-0" />
+                        <Phone size={13} className="shrink-0 text-[var(--accent)]" />
                         <span>{order.customerPhone}</span>
                       </a>
 
@@ -171,16 +168,16 @@ export default function ArchivedOrdersView({
                 </div>
 
                 {/* Items Preview */}
-                <div className="bg-[var(--surface-2)] rounded-[var(--r-md)] p-3 border border-[var(--hairline-soft)] mb-3">
+                <div className="bg-[var(--canvas-soft)] rounded-[var(--r-md)] p-3 border border-[var(--hairline)] mb-3">
                   <p className="font-mono text-xs sm:text-sm text-[var(--ink)] whitespace-pre-line break-words leading-relaxed">
                     {order.items}
                   </p>
                 </div>
 
                 {order.notes && (
-                  <div className="text-xs text-[var(--semantic-warning)] bg-[var(--semantic-warning-bg)] border border-[var(--semantic-warning)]/25 rounded-[var(--r-md)] px-3 py-2 mb-3 flex items-start gap-2">
+                  <div className="text-xs text-[var(--ink-muted)] bg-[var(--accent-wash)] border border-[var(--accent-line)] rounded-[var(--r-md)] px-3 py-2 mb-3 flex items-start gap-2">
                     <span className="shrink-0">💬</span>
-                    <span className="break-words text-[var(--ink)]/90">{order.notes}</span>
+                    <span className="break-words text-[var(--ink)]">{order.notes}</span>
                   </div>
                 )}
 

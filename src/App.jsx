@@ -261,8 +261,9 @@ export default function App() {
     return (
       <div className="min-h-screen min-h-[100dvh] bg-[var(--canvas)] flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
-          <div className="w-12 h-12 rounded-full bg-gradient-to-tr from-[var(--grad-violet)] via-[var(--grad-magenta)] to-[var(--grad-orange)] flex items-center justify-center text-white animate-pulse shadow-lg">
-            <ShoppingBag size={22} />
+          <div className="w-12 h-12 rounded-full bg-[var(--primary)] flex items-center justify-center text-[var(--on-primary)] animate-pulse relative">
+            <ShoppingBag size={20} />
+            <span className="absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full bg-[var(--accent)] ring-2 ring-[var(--canvas)]" />
           </div>
           <span className="text-sm font-medium text-[var(--ink-muted)]">Loading OrderHub...</span>
         </div>
@@ -290,15 +291,14 @@ export default function App() {
         {/* Onboarding Banner if no stores exist yet */}
         {isManager && stores.length === 0 && (
           <div
-            className="mt-3.5 sm:mt-4 p-4 sm:p-5 rounded-[var(--r-xl)] bg-[var(--surface-1)] border border-[var(--semantic-warning)]/40 text-[var(--ink)] flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4 animate-fade-in"
-            style={{ boxShadow: 'var(--edge-light)' }}
+            className="mt-3.5 sm:mt-4 p-4 sm:p-5 rounded-[var(--r-xl)] bg-[var(--accent-tint)] border border-[var(--accent-line)] text-[var(--ink)] flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4 animate-fade-in"
           >
             <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-full bg-[var(--semantic-warning-bg)] border border-[var(--semantic-warning)]/30 flex items-center justify-center shrink-0 text-[var(--semantic-warning)]">
+              <div className="w-10 h-10 rounded-full bg-[var(--canvas)] border border-[var(--accent-line)] flex items-center justify-center shrink-0 text-[var(--accent)]">
                 <Store size={20} />
               </div>
               <div className="min-w-0">
-                <h3 className="font-semibold text-sm text-[var(--ink)]">Welcome to Your Workplace Hub!</h3>
+                <h3 className="font-medium text-sm text-[var(--ink)]">Welcome to Your Workplace Hub!</h3>
                 <p className="text-xs text-[var(--ink-muted)] mt-0.5 leading-relaxed">
                   You haven&apos;t set up any store or fulfillment locations yet. Create your first location to start taking customer pre-orders and onboarding team members.
                 </p>
@@ -307,7 +307,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setIsStoreModalOpen(true)}
-              className="cursor-pointer w-full sm:w-auto px-5 py-2.5 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--on-primary)] text-xs font-semibold tracking-wide shrink-0 flex items-center justify-center gap-1.5 min-h-[44px] transition-all active:scale-[0.98]"
+              className="cursor-pointer w-full sm:w-auto px-5 py-2.5 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--on-primary)] text-xs font-medium tracking-wide shrink-0 flex items-center justify-center gap-1.5 min-h-[44px] transition-all active:scale-[0.98]"
             >
               <Plus size={15} />
               <span>Create Location</span>
@@ -316,15 +316,15 @@ export default function App() {
         )}
 
         {/* Active Store Location Banner */}
-        <div className="mt-3 sm:mt-3.5 flex items-center justify-between text-xs font-medium text-[var(--ink-muted)] px-1 gap-2 flex-wrap">
+        <div className="mt-3 sm:mt-4 flex items-center justify-between text-xs font-medium text-[var(--ink-muted)] px-1 gap-2 flex-wrap">
           <div className="flex items-center gap-1.5 min-w-0">
-            <MapPin size={13} className="text-[var(--accent-blue)] shrink-0" />
-            <span className="font-semibold text-[var(--ink)] truncate max-w-[180px] xs:max-w-xs sm:max-w-md">{activeStoreLabel}</span>
+            <MapPin size={13} className="text-[var(--accent)] shrink-0" />
+            <span className="font-medium text-[var(--ink)] truncate max-w-[180px] xs:max-w-xs sm:max-w-md">{activeStoreLabel}</span>
             {!isViewingAll && activeStore?.address && (
-              <span className="hidden sm:inline text-[var(--ink-muted)] truncate">({activeStore.address})</span>
+              <span className="hidden sm:inline text-[var(--ink-subtle)] truncate">({activeStore.address})</span>
             )}
           </div>
-          <div className="font-mono tabular-nums text-[11px] font-medium text-[var(--ink-muted)] shrink-0">
+          <div className="font-mono uppercase tracking-[0.02em] tabular-nums text-[11px] font-semibold text-[var(--accent)] shrink-0">
             {currentTab === 'archived'
               ? `${filteredArchivedOrders.length} ${filteredArchivedOrders.length === 1 ? 'Archived Order' : 'Archived Orders'}`
               : `${filteredOrders.length} ${filteredOrders.length === 1 ? 'Order' : 'Orders'}`}
@@ -379,13 +379,12 @@ export default function App() {
           <div className="space-y-3">
             {filteredOrders.length === 0 ? (
               <div
-                className="bg-[var(--surface-1)] rounded-[var(--r-xl)] p-8 sm:p-12 text-center border border-[var(--hairline)] my-4"
-                style={{ boxShadow: 'var(--edge-light)' }}
+                className="bg-[var(--canvas)] rounded-[var(--r-xl)] p-8 sm:p-12 text-center border border-[var(--hairline)] my-4"
               >
-                <div className="w-14 h-14 rounded-full bg-[var(--surface-2)] border border-[var(--hairline)] flex items-center justify-center text-[var(--ink-muted)] mx-auto mb-3">
+                <div className="w-14 h-14 rounded-full bg-[var(--canvas-soft)] border border-[var(--hairline)] flex items-center justify-center text-[var(--ink-subtle)] mx-auto mb-3">
                   <PackageOpen size={26} />
                 </div>
-                <h3 className="text-base font-semibold text-[var(--ink)]">
+                <h3 className="text-base font-medium text-[var(--ink)]">
                   No orders in this category.
                 </h3>
                 {searchQuery && (

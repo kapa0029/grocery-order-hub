@@ -23,27 +23,27 @@ export default function MetricsBar({ orders, currentTab, onSelectFilter, isManag
   ).length;
 
   return (
-    <section className={`grid ${isManager ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'} gap-2 sm:gap-3 my-3 sm:my-4 w-full max-w-full`}>
+    <section className={`grid ${isManager ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'} gap-2.5 sm:gap-3 my-3 sm:my-4 w-full max-w-full`}>
       {/* 1. Due Today Card */}
       <button
         type="button"
-        className={`cursor-pointer p-3 sm:p-4 rounded-[var(--r-xl)] border text-left transition-all duration-150 active:scale-[0.98] min-h-[44px] min-w-0 bg-[var(--surface-1)] ${
+        className={`cursor-pointer p-3.5 sm:p-4 rounded-[var(--r-xl)] border text-left transition-all duration-150 active:scale-[0.98] min-h-[44px] min-w-0 bg-[var(--canvas)] ${
           currentTab === 'today'
-            ? 'border-[var(--accent-blue)] shadow-[var(--shadow-blue-ring)]'
-            : 'border-[var(--hairline)] hover:border-[var(--ink-muted)]/40'
+            ? 'border-[var(--accent)]'
+            : 'border-[var(--hairline)] hover:border-[var(--hairline-strong)]'
         }`}
-        style={currentTab !== 'today' ? { boxShadow: 'var(--edge-light)' } : undefined}
+        style={currentTab === 'today' ? { backgroundImage: 'var(--featured-wash)' } : undefined}
         onClick={() => onSelectFilter('today')}
       >
         <div className="flex items-baseline justify-between mb-1.5 gap-1 min-w-0">
-          <span className="text-xl sm:text-2xl font-bold text-[var(--semantic-success)] font-mono tabular-nums leading-none truncate">
+          <span className={`text-xl sm:text-2xl font-medium font-mono tabular-nums leading-none truncate ${currentTab === 'today' ? 'text-[var(--accent)]' : 'text-[var(--ink)]'}`}>
             {dueTodayCount}
           </span>
-          <span className="text-[9px] xs:text-[10px] uppercase font-semibold tracking-wider px-2 py-0.5 rounded-full bg-[var(--semantic-success-bg)] text-[var(--semantic-success)] shrink-0">
+          <span className="text-[10px] font-mono uppercase font-semibold tracking-[0.02em] px-2 py-0.5 rounded-full bg-[var(--semantic-success-bg)] text-[var(--semantic-success)] shrink-0">
             Today
           </span>
         </div>
-        <span className="text-xs font-medium text-[var(--ink)] block truncate">
+        <span className="text-xs font-medium text-[var(--ink-muted)] block truncate">
           Due Today
         </span>
       </button>
@@ -51,23 +51,23 @@ export default function MetricsBar({ orders, currentTab, onSelectFilter, isManag
       {/* 2. Due Tomorrow Card */}
       <button
         type="button"
-        className={`cursor-pointer p-3 sm:p-4 rounded-[var(--r-xl)] border text-left transition-all duration-150 active:scale-[0.98] min-h-[44px] min-w-0 bg-[var(--surface-1)] ${
+        className={`cursor-pointer p-3.5 sm:p-4 rounded-[var(--r-xl)] border text-left transition-all duration-150 active:scale-[0.98] min-h-[44px] min-w-0 bg-[var(--canvas)] ${
           currentTab === 'tomorrow'
-            ? 'border-[var(--accent-blue)] shadow-[var(--shadow-blue-ring)]'
-            : 'border-[var(--hairline)] hover:border-[var(--ink-muted)]/40'
+            ? 'border-[var(--accent)]'
+            : 'border-[var(--hairline)] hover:border-[var(--hairline-strong)]'
         }`}
-        style={currentTab !== 'tomorrow' ? { boxShadow: 'var(--edge-light)' } : undefined}
+        style={currentTab === 'tomorrow' ? { backgroundImage: 'var(--featured-wash)' } : undefined}
         onClick={() => onSelectFilter('tomorrow')}
       >
         <div className="flex items-baseline justify-between mb-1.5 gap-1 min-w-0">
-          <span className="text-xl sm:text-2xl font-bold text-[var(--ink)] font-mono tabular-nums leading-none truncate">
+          <span className={`text-xl sm:text-2xl font-medium font-mono tabular-nums leading-none truncate ${currentTab === 'tomorrow' ? 'text-[var(--accent)]' : 'text-[var(--ink)]'}`}>
             {dueTomorrowCount}
           </span>
-          <span className="text-[9px] xs:text-[10px] uppercase font-semibold tracking-wider px-2 py-0.5 rounded-full bg-[var(--surface-2)] text-[var(--ink-muted)] border border-[var(--hairline)] shrink-0">
+          <span className="text-[10px] font-mono uppercase font-semibold tracking-[0.02em] px-2 py-0.5 rounded-full bg-[var(--surface-chip)] text-[var(--ink-subtle)] border border-[var(--hairline)] shrink-0">
             Next
           </span>
         </div>
-        <span className="text-xs font-medium text-[var(--ink)] block truncate">
+        <span className="text-xs font-medium text-[var(--ink-muted)] block truncate">
           Due Tomorrow
         </span>
       </button>
@@ -76,23 +76,23 @@ export default function MetricsBar({ orders, currentTab, onSelectFilter, isManag
       {isManager && (
         <button
           type="button"
-          className={`cursor-pointer p-3 sm:p-4 rounded-[var(--r-xl)] border text-left transition-all duration-150 active:scale-[0.98] min-h-[44px] min-w-0 bg-[var(--surface-1)] ${
+          className={`cursor-pointer p-3.5 sm:p-4 rounded-[var(--r-xl)] border text-left transition-all duration-150 active:scale-[0.98] min-h-[44px] min-w-0 bg-[var(--canvas)] ${
             currentTab === 'supplier'
-              ? 'border-[var(--accent-blue)] shadow-[var(--shadow-blue-ring)]'
-              : 'border-[var(--hairline)] hover:border-[var(--ink-muted)]/40'
+              ? 'border-[var(--accent)]'
+              : 'border-[var(--hairline)] hover:border-[var(--hairline-strong)]'
           }`}
-          style={currentTab !== 'supplier' ? { boxShadow: 'var(--edge-light)' } : undefined}
+          style={currentTab === 'supplier' ? { backgroundImage: 'var(--featured-wash)' } : undefined}
           onClick={() => onSelectFilter('supplier')}
         >
           <div className="flex items-baseline justify-between mb-1.5 gap-1 min-w-0">
-            <span className="text-xl sm:text-2xl font-bold text-[var(--semantic-warning)] font-mono tabular-nums leading-none truncate">
+            <span className={`text-xl sm:text-2xl font-medium font-mono tabular-nums leading-none truncate ${currentTab === 'supplier' ? 'text-[var(--accent)]' : 'text-[var(--ink)]'}`}>
               {supplierQueueCount}
             </span>
-            <span className="text-[9px] xs:text-[10px] uppercase font-semibold tracking-wider px-2 py-0.5 rounded-full bg-[var(--semantic-warning-bg)] text-[var(--semantic-warning)] shrink-0">
+            <span className="text-[10px] font-mono uppercase font-semibold tracking-[0.02em] px-2 py-0.5 rounded-full bg-[var(--accent-wash)] text-[var(--accent)] border border-[var(--accent-line)] shrink-0">
               Supply
             </span>
           </div>
-          <span className="text-xs font-medium text-[var(--ink)] block truncate">
+          <span className="text-xs font-medium text-[var(--ink-muted)] block truncate">
             Supplier Queue
           </span>
         </button>
@@ -101,23 +101,23 @@ export default function MetricsBar({ orders, currentTab, onSelectFilter, isManag
       {/* 4. Unpaid Card */}
       <button
         type="button"
-        className={`cursor-pointer p-3 sm:p-4 rounded-[var(--r-xl)] border text-left transition-all duration-150 active:scale-[0.98] min-h-[44px] min-w-0 bg-[var(--surface-1)] ${
+        className={`cursor-pointer p-3.5 sm:p-4 rounded-[var(--r-xl)] border text-left transition-all duration-150 active:scale-[0.98] min-h-[44px] min-w-0 bg-[var(--canvas)] ${
           currentTab === 'unpaid'
-            ? 'border-[var(--accent-blue)] shadow-[var(--shadow-blue-ring)]'
-            : 'border-[var(--hairline)] hover:border-[var(--ink-muted)]/40'
+            ? 'border-[var(--accent)]'
+            : 'border-[var(--hairline)] hover:border-[var(--hairline-strong)]'
         }`}
-        style={currentTab !== 'unpaid' ? { boxShadow: 'var(--edge-light)' } : undefined}
+        style={currentTab === 'unpaid' ? { backgroundImage: 'var(--featured-wash)' } : undefined}
         onClick={() => onSelectFilter('unpaid')}
       >
         <div className="flex items-baseline justify-between mb-1.5 gap-1 min-w-0">
-          <span className="text-xl sm:text-2xl font-bold text-[var(--semantic-warning)] font-mono tabular-nums leading-none truncate">
+          <span className={`text-xl sm:text-2xl font-medium font-mono tabular-nums leading-none truncate ${currentTab === 'unpaid' ? 'text-[var(--accent)]' : 'text-[var(--ink)]'}`}>
             {unpaidCount}
           </span>
-          <span className="text-[9px] xs:text-[10px] uppercase font-semibold tracking-wider px-2 py-0.5 rounded-full bg-[var(--semantic-warning-bg)] text-[var(--semantic-warning)] shrink-0">
+          <span className="text-[10px] font-mono uppercase font-semibold tracking-[0.02em] px-2 py-0.5 rounded-full bg-[var(--accent-tint)] text-[var(--accent)] border border-[var(--accent-line)] shrink-0">
             Unpaid
           </span>
         </div>
-        <span className="text-xs font-medium text-[var(--ink)] block truncate">
+        <span className="text-xs font-medium text-[var(--ink-muted)] block truncate">
           Unpaid Orders
         </span>
       </button>

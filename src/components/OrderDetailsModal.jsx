@@ -140,7 +140,7 @@ export default function OrderDetailsModal({
           <div className="flex items-center gap-2 text-xs flex-wrap">
             <a
               href={`tel:${order.customerPhone}`}
-              className="cursor-pointer font-mono tabular-nums font-semibold text-[var(--accent-blue)] hover:underline min-h-[44px] flex items-center"
+              className="cursor-pointer font-mono tabular-nums font-semibold text-[var(--accent)] hover:underline min-h-[44px] flex items-center"
             >
               <Phone size={13} className="inline mr-1.5" />
               {order.customerPhone}

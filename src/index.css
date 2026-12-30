@@ -2,80 +2,91 @@
 
 @theme {
   --breakpoint-xs: 22.5rem;
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: 'General Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 @layer base {
   :root {
     color-scheme: light;
 
-    /* Core Surfaces & Canvas — Clean, Calm Daylight Operational Palette */
-    --canvas: #f5f6f4;
-    --surface-1: #ffffff;
-    --surface-2: #eef0ec;
-    --surface-3: #e3e6e0;
-    --hairline: #dce0d8;
-    --hairline-soft: #ecefe9;
-
-    /* Ink & Primary CTA */
-    --ink: #141a16;
-    --ink-muted: #5b655f;
-    --primary: #141a16;
-    --primary-hover: #28332c;
+    /* Core Brand & Accent — GitBook Design System */
+    --primary: #1c1917;
+    --primary-hover: #292524;
     --on-primary: #ffffff;
+    --accent: #fe551b;
+    --accent-tint: #fff6f3;
+    --accent-wash: #fff8f6;
+    --accent-line: #ffddd1;
+    --promo-tint: #faf1ee;
 
-    /* Accent & Semantic Status */
-    --accent-blue: #0070f3;
-    --accent-blue-ring: rgba(0, 112, 243, 0.18);
+    /* Surfaces & Canvas */
+    --canvas: #ffffff;
+    --canvas-soft: #fafaf9;
+    --surface-1: #ffffff;
+    --surface-2: #fafaf9;
+    --surface-3: #efeeed;
+    --surface-muted: #efeeed;
+    --surface-nav-pill: #f4f3f2;
+    --surface-chip: #f5f5f5;
+
+    /* Text & Ink */
+    --ink: #1c1917;
+    --ink-muted: #57534d;
+    --ink-subtle: #79716b;
+
+    /* Borders & Hairlines */
+    --hairline: #efeeed;
+    --hairline-soft: #f4f3f2;
+    --hairline-strong: #d9d9d9;
+    --input-border: #dddddb;
+
+    /* Semantic Status */
+    --accent-ring: rgba(254, 85, 27, 0.16);
     --semantic-success: #15803d;
     --semantic-success-hover: #166534;
     --semantic-success-bg: #eaf7ef;
-    --semantic-warning: #b45309;
-    --semantic-warning-bg: #fef6e6;
+    --semantic-warning: #c2410c;
+    --semantic-warning-bg: #fff6f3;
     --semantic-danger: #dc2626;
     --semantic-danger-bg: #fef2f2;
     --semantic-danger-ink: #991b1b;
 
-    /* Subtle Brand Accent Stops */
-    --grad-violet: #166534;
-    --grad-magenta: #0d9488;
-    --grad-orange: #0070f3;
-    --grad-coral: #0284c7;
-
     /* Typography */
-    --font-display: 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-    --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    --font-display: 'General Sans', 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    --font-body: 'General Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
 
     /* Spacing */
     --sp-xxs: 4px;
     --sp-xs: 8px;
     --sp-sm: 12px;
-    --sp-md: 15px;
-    --sp-lg: 20px;
-    --sp-xl: 30px;
-    --sp-xxl: 40px;
+    --sp-md: 16px;
+    --sp-lg: 24px;
+    --sp-xl: 32px;
+    --sp-xxl: 64px;
 
     /* Radii */
     --r-xs: 4px;
-    --r-sm: 6px;
+    --r-sm: 8px;
     --r-md: 10px;
-    --r-lg: 15px;
-    --r-xl: 20px;
-    --r-xxl: 30px;
-    --r-pill: 100px;
+    --r-lg: 12px;
+    --r-xl: 16px;
+    --r-xxl: 20px;
+    --r-pill: 99px;
     --r-full: 9999px;
 
     /* Layout & Touch */
-    --container-max: 1199px;
+    --container-max: 1160px;
     --topnav-h: 56px;
     --bottomnav-h: 68px;
     --target-size: 44px;
 
-    /* Shadows & Crisp Elevation */
-    --edge-light: 0 1px 2px rgba(20, 26, 22, 0.04), 0 1px 1px rgba(20, 26, 22, 0.03);
-    --shadow-float: 0 18px 42px rgba(20, 26, 22, 0.14), 0 4px 12px rgba(20, 26, 22, 0.06);
-    --shadow-blue-ring: 0 0 0 1px rgba(0, 112, 243, 0.55), 0 0 0 4px rgba(0, 112, 243, 0.14);
+    /* Elevation Levels */
+    --edge-light: 0 1px 5px rgba(0, 0, 0, 0.05);
+    --shadow-mockup: 0 4px 12px rgba(0, 0, 0, 0.15);
+    --shadow-float: 0 3px 97px rgba(0, 0, 0, 0.08), 0 4px 12px rgba(0, 0, 0, 0.08);
+    --shadow-accent-ring: 0 0 0 1px rgba(254, 85, 27, 0.55), 0 0 0 4px rgba(254, 85, 27, 0.12);
+    --featured-wash: linear-gradient(225deg, rgba(254, 85, 27, 0.045) 3%, transparent 61%);
   }
 
   *, *::before, *::after {
@@ -84,7 +95,6 @@
 
   html {
     font-family: var(--font-body);
-    font-feature-settings: "cv01" 1, "cv05" 1, "cv09" 1, "cv11" 1, "ss03" 1, "ss07" 1;
     -webkit-tap-highlight-color: transparent;
     background-color: var(--canvas);
     color: var(--ink);
@@ -97,6 +107,7 @@
   body {
     background-color: var(--canvas);
     color: var(--ink);
+    font-weight: 500;
     min-height: 100vh;
     min-height: 100dvh;
     overflow-x: clip;
@@ -112,11 +123,13 @@
 
   h1, h2, h3, h4 {
     font-family: var(--font-display);
+    font-weight: 500;
+    letter-spacing: -0.02em;
     text-wrap: balance;
   }
 
   :where(button, input, select, textarea, a, [tabindex]):focus-visible {
-    outline: 2px solid var(--accent-blue);
+    outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
 

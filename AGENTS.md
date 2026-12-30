@@ -30,5 +30,5 @@
 ## Button & Interaction Rules
 - **Pointer cursor**: Always add a pointer cursor (`cursor-pointer`) to all buttons, clickable chips, role toggles, and interactive elements across the web application.
 
-## DESIGN.md 
-always use DESIGN.md for UI work. DO NOT CHANGE THE DESIGN.MD UNLESS asked to do so. 
+## DESIGN.md (`getdesign.md`)
+Always use `DESIGN.md` (sourced via `getdesign.md`) as the design system reference whenever making any changes to the UI. DO NOT CHANGE `DESIGN.md` UNLESS asked to do so. 

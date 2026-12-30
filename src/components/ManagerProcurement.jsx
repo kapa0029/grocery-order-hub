@@ -21,16 +21,15 @@ export default function ManagerProcurement({
   if (supplierOrders.length === 0) {
     return (
       <section
-        className="bg-[var(--surface-1)] border border-[var(--hairline)] rounded-[var(--r-xl)] p-4 sm:p-5 mb-5"
-        style={{ boxShadow: 'var(--edge-light)' }}
+        className="bg-[var(--canvas)] border border-[var(--hairline)] rounded-[var(--r-xl)] p-4 sm:p-5 mb-5"
       >
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-full bg-[var(--surface-2)] border border-[var(--hairline)] flex items-center justify-center text-[var(--ink)] shrink-0">
+            <div className="w-9 h-9 rounded-full bg-[var(--canvas-soft)] border border-[var(--hairline)] flex items-center justify-center text-[var(--ink)] shrink-0">
               <ClipboardList size={16} />
             </div>
             <div className="min-w-0">
-              <h3 className="text-sm font-semibold text-[var(--ink)] truncate">Supplier Queue & Distributor Orders</h3>
+              <h3 className="text-sm font-medium text-[var(--ink)] truncate">Supplier Queue & Distributor Orders</h3>
               <p className="text-xs text-[var(--ink-muted)] truncate">All supplier-dependent orders are up to date.</p>
             </div>
           </div>
@@ -44,35 +43,37 @@ export default function ManagerProcurement({
 
   return (
     <section
-      className="bg-[var(--surface-1)] border border-[var(--hairline)] rounded-[var(--r-xl)] p-4 sm:p-5 mb-5"
-      style={{ boxShadow: 'var(--edge-light)' }}
+      className="bg-[var(--canvas)] border border-[var(--hairline)] rounded-[var(--r-xl)] p-4 sm:p-5 mb-5"
     >
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3.5 mb-4 border-b border-[var(--hairline)] gap-2.5">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-full bg-[var(--surface-2)] border border-[var(--hairline)] flex items-center justify-center text-[var(--ink)] shrink-0">
+          <div className="w-9 h-9 rounded-full bg-[var(--canvas-soft)] border border-[var(--hairline)] flex items-center justify-center text-[var(--ink)] shrink-0">
             <ClipboardList size={16} />
           </div>
           <div className="min-w-0">
-            <h3 className="text-sm font-semibold text-[var(--ink)] truncate">Supplier Queue (Distributor Ordering)</h3>
+            <span className="text-[11px] font-mono font-semibold uppercase tracking-[0.02em] text-[var(--accent)] block">
+              Procurement
+            </span>
+            <h3 className="text-sm font-medium text-[var(--ink)] truncate">Supplier Queue (Distributor Ordering)</h3>
             <span className="text-xs text-[var(--ink-muted)] block truncate">
               Manager view: Items to order from vendor & shipment arrival tracking
             </span>
           </div>
         </div>
-        <span className="font-mono tabular-nums text-xs font-semibold px-3 py-1 rounded-full bg-[var(--semantic-warning-bg)] text-[var(--semantic-warning)] border border-[var(--semantic-warning)]/30 self-start sm:self-center shrink-0">
+        <span className="font-mono tabular-nums text-xs font-semibold px-3 py-1 rounded-full bg-[var(--accent)] text-[var(--on-primary)] self-start sm:self-center shrink-0">
           {pending.length} to order
         </span>
       </div>
 
       {/* 1. Pending Section */}
       <div className="mb-5">
-        <div className="text-xs font-semibold text-[var(--semantic-warning)] mb-2.5">
+        <div className="text-xs font-mono uppercase tracking-[0.02em] font-semibold text-[var(--accent)] mb-2.5">
           Needs Distributor Placement ({pending.length})
         </div>
 
         {pending.length === 0 ? (
-          <div className="p-3 rounded-[var(--r-lg)] bg-[var(--surface-2)] text-xs text-[var(--ink-muted)] italic text-center border border-[var(--hairline-soft)]">
+          <div className="p-3 rounded-[var(--r-lg)] bg-[var(--canvas-soft)] text-xs text-[var(--ink-subtle)] italic text-center border border-[var(--hairline)]">
             No items waiting to be ordered with distributor.
           </div>
         ) : (
@@ -80,21 +81,21 @@ export default function ManagerProcurement({
             {pending.map((order) => (
               <div
                 key={order.id}
-                className="p-3 sm:p-3.5 rounded-[var(--r-lg)] bg-[var(--surface-2)] border border-[var(--semantic-warning)]/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                className="p-3 sm:p-3.5 rounded-[var(--r-lg)] bg-[var(--accent-wash)] border border-[var(--accent-line)] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
               >
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-mono tabular-nums text-xs font-semibold px-2 py-0.5 rounded-[var(--r-sm)] bg-[var(--semantic-warning-bg)] text-[var(--semantic-warning)] shrink-0">
+                    <span className="font-mono tabular-nums text-xs font-semibold px-2 py-0.5 rounded-[var(--r-sm)] bg-[var(--accent-tint)] text-[var(--accent)] border border-[var(--accent-line)] shrink-0">
                       #{order.shortCode}
                     </span>
-                    <span className="font-semibold text-xs text-[var(--ink)] truncate">
+                    <span className="font-medium text-xs text-[var(--ink)] truncate">
                       {order.customerName}
                     </span>
                     <span className="text-[11px] font-mono tabular-nums text-[var(--ink-muted)]">
                       Pickup: {order.pickupDate ? formatDate(order.pickupDate) : 'TBD'}
                     </span>
                   </div>
-                  <div className="mt-1.5 text-xs text-[var(--ink)]/90 break-words">
+                  <div className="mt-1.5 text-xs text-[var(--ink)] break-words">
                     🛒 {order.items}
                   </div>
                 </div>
@@ -102,7 +103,7 @@ export default function ManagerProcurement({
                 <button
                   type="button"
                   onClick={() => onMarkOrdered(order.id, order.shortCode)}
-                  className="cursor-pointer w-full sm:w-auto px-4 py-2.5 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--on-primary)] text-xs font-semibold flex items-center justify-center gap-1.5 transition-all active:scale-[0.97] min-h-[44px] shrink-0"
+                  className="cursor-pointer w-full sm:w-auto px-4 py-2.5 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--on-primary)] text-xs font-medium flex items-center justify-center gap-1.5 transition-all active:scale-[0.97] min-h-[44px] shrink-0"
                 >
                   <Truck size={14} />
                   <span>Mark Ordered</span>
@@ -115,12 +116,12 @@ export default function ManagerProcurement({
 
       {/* 2. Ordered Section */}
       <div className="mb-4">
-        <div className="text-xs font-semibold text-[var(--accent-blue)] mb-2.5">
+        <div className="text-xs font-mono uppercase tracking-[0.02em] font-semibold text-[var(--ink)] mb-2.5">
           In Transit / Awaiting Delivery ({ordered.length})
         </div>
 
         {ordered.length === 0 ? (
-          <div className="p-3 rounded-[var(--r-lg)] bg-[var(--surface-2)] text-xs text-[var(--ink-muted)] italic text-center border border-[var(--hairline-soft)]">
+          <div className="p-3 rounded-[var(--r-lg)] bg-[var(--canvas-soft)] text-xs text-[var(--ink-subtle)] italic text-center border border-[var(--hairline)]">
             No distributor orders currently in transit.
           </div>
         ) : (
@@ -128,21 +129,21 @@ export default function ManagerProcurement({
             {ordered.map((order) => (
               <div
                 key={order.id}
-                className="p-3 sm:p-3.5 rounded-[var(--r-lg)] bg-[var(--surface-2)] border border-[var(--accent-blue)]/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                className="p-3 sm:p-3.5 rounded-[var(--r-lg)] bg-[var(--canvas-soft)] border border-[var(--hairline-strong)] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
               >
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-mono tabular-nums text-xs font-semibold px-2 py-0.5 rounded-[var(--r-sm)] bg-[var(--accent-blue-ring)] text-[var(--accent-blue)] shrink-0">
+                    <span className="font-mono tabular-nums text-xs font-semibold px-2 py-0.5 rounded-[var(--r-sm)] bg-[var(--surface-chip)] border border-[var(--hairline)] text-[var(--ink)] shrink-0">
                       #{order.shortCode}
                     </span>
-                    <span className="font-semibold text-xs text-[var(--ink)] truncate">
+                    <span className="font-medium text-xs text-[var(--ink)] truncate">
                       {order.customerName}
                     </span>
-                    <span className="text-[11px] text-[var(--accent-blue)] font-medium">
+                    <span className="text-[11px] text-[var(--ink-muted)] font-medium">
                       (Ordered with Distributor)
                     </span>
                   </div>
-                  <div className="mt-1.5 text-xs text-[var(--ink)]/90 break-words">
+                  <div className="mt-1.5 text-xs text-[var(--ink)] break-words">
                     📦 {order.items}
                   </div>
                 </div>

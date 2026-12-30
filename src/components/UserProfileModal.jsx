@@ -90,19 +90,20 @@ export default function UserProfileModal({ isOpen, onClose }) {
         {/* Identity Card */}
         <div className="bg-[var(--surface-2)] rounded-[var(--r-lg)] p-4 sm:p-5 border border-[var(--hairline)]">
           <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-full bg-gradient-to-tr from-[var(--grad-violet)] via-[var(--grad-magenta)] to-[var(--grad-orange)] text-white text-base sm:text-lg font-semibold flex items-center justify-center shrink-0">
+            <div className="w-12 h-12 rounded-full bg-[var(--primary)] text-[var(--on-primary)] text-base sm:text-lg font-medium flex items-center justify-center shrink-0 relative">
               {userInitial}
+              <span className="absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full bg-[var(--accent)] ring-2 ring-[var(--canvas-soft)]" />
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="text-sm sm:text-base font-semibold text-[var(--ink)] truncate">
+                <h3 className="text-sm sm:text-base font-medium text-[var(--ink)] truncate">
                   {currentUser?.name || 'User'}
                 </h3>
                 <span
-                  className={`text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full shrink-0 border ${
+                  className={`text-[10px] font-mono font-semibold uppercase tracking-[0.02em] px-2 py-0.5 rounded-full shrink-0 ${
                     isManager
-                      ? 'bg-[var(--semantic-warning-bg)] text-[var(--semantic-warning)] border-[var(--semantic-warning)]/30'
-                      : 'bg-[var(--surface-3)] text-[var(--ink-muted)] border-[var(--hairline)]'
+                      ? 'bg-[var(--accent)] text-[var(--on-primary)]'
+                      : 'bg-[var(--surface-chip)] text-[var(--ink-muted)] border border-[var(--hairline)]'
                   }`}
                 >
                   {isManager ? 'Manager' : 'Staff'}

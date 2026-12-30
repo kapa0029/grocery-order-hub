@@ -202,7 +202,7 @@ export function ClerkForgotPassword({ initialEmail = '', onSuccess, onCancel }) 
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="name@workplace.com"
                 required
-                className="w-full px-4 py-3 pl-10 rounded-2xl bg-[var(--surface-2)] border border-[var(--hairline)] text-[var(--ink)] text-[16px] sm:text-sm focus:outline-none focus:ring-2 focus:ring-[var(--accent-blue-ring)] focus:border-[var(--accent-blue)] focus:border-transparent min-h-[44px]"
+                className="w-full px-4 py-3 pl-10 rounded-[var(--r-md)] bg-[var(--canvas)] border border-[var(--input-border)] text-[var(--ink)] text-[16px] sm:text-sm focus:outline-none focus:ring-2 focus:ring-[var(--accent-ring)] focus:border-[var(--accent)] min-h-[44px]"
               />
               <Mail size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--ink-muted)] pointer-events-none" />
             </div>
@@ -211,7 +211,7 @@ export function ClerkForgotPassword({ initialEmail = '', onSuccess, onCancel }) 
           <button
             type="submit"
             disabled={isLoading}
-            className="cursor-pointer w-full py-3.5 px-6 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--on-primary)] font-bold text-sm tracking-wide shadow-md shadow-[var(--shadow-float)] transition-all duration-150 active:scale-[0.98] min-h-[44px] flex items-center justify-center gap-2"
+            className="cursor-pointer w-full py-3.5 px-6 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--on-primary)] font-medium text-sm tracking-wide transition-all duration-150 active:scale-[0.98] min-h-[44px] flex items-center justify-center gap-2"
           >
             {isLoading ? (
               <>
@@ -262,7 +262,7 @@ export function ClerkForgotPassword({ initialEmail = '', onSuccess, onCancel }) 
               onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
               placeholder="123456"
               required
-              className="w-full px-4 py-3 rounded-2xl bg-[var(--surface-2)] border border-[var(--hairline)] text-[var(--ink)] text-center font-mono text-lg tracking-widest focus:outline-none focus:ring-2 focus:ring-[var(--accent-blue-ring)] focus:border-[var(--accent-blue)] min-h-[48px]"
+              className="w-full px-4 py-3 rounded-[var(--r-md)] bg-[var(--canvas)] border border-[var(--input-border)] text-[var(--ink)] text-center font-mono text-lg tracking-widest focus:outline-none focus:ring-2 focus:ring-[var(--accent-ring)] focus:border-[var(--accent)] min-h-[48px]"
             />
           </div>
 
@@ -278,7 +278,7 @@ export function ClerkForgotPassword({ initialEmail = '', onSuccess, onCancel }) 
                 }`}>
                   {newPassword.length >= 15 ? (
                     <>
-                      <Check size={12} strokeWidth={3} className="text-[var(--accent-blue)]" />
+                      <Check size={12} strokeWidth={3} className="text-[var(--semantic-success)]" />
                       <span>Requirement met</span>
                     </>
                   ) : (
@@ -297,11 +297,11 @@ export function ClerkForgotPassword({ initialEmail = '', onSuccess, onCancel }) 
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="At least 15 characters"
                 required
-                className={`w-full px-4 py-3 pr-20 rounded-2xl bg-[var(--surface-2)] text-[var(--ink)] text-[16px] sm:text-sm focus:outline-none transition-all duration-150 min-h-[44px] ${
+                className={`w-full px-4 py-3 pr-20 rounded-[var(--r-md)] bg-[var(--canvas)] text-[var(--ink)] text-[16px] sm:text-sm focus:outline-none transition-all duration-150 min-h-[44px] ${
                   newPassword.length === 0
-                    ? 'border border-[var(--hairline)] focus:ring-2 focus:ring-[var(--accent-blue-ring)] focus:border-[var(--accent-blue)] focus:border-transparent'
+                    ? 'border border-[var(--input-border)] focus:ring-2 focus:ring-[var(--accent-ring)] focus:border-[var(--accent)]'
                     : newPassword.length >= 15
-                    ? 'border border-[var(--accent-blue)] bg-[var(--surface-2)] focus:ring-2 focus:ring-[var(--accent-blue-ring)]'
+                    ? 'border border-[var(--semantic-success)] bg-[var(--canvas)] focus:ring-2 focus:ring-[var(--semantic-success-bg)]'
                     : 'border border-[var(--semantic-danger)]/50 bg-[var(--semantic-danger-bg)] focus:ring-2 focus:ring-rose-200'
                 }`}
               />
@@ -342,7 +342,7 @@ export function ClerkForgotPassword({ initialEmail = '', onSuccess, onCancel }) 
                 </p>
               ) : newPassword.length >= 15 ? (
                 <p className="text-[11px] font-semibold text-[var(--semantic-success)] flex items-center gap-1.5">
-                  <CheckCircle2 size={13} className="text-[var(--accent-blue)] shrink-0" strokeWidth={2.5} />
+                  <CheckCircle2 size={13} className="text-[var(--semantic-success)] shrink-0" strokeWidth={2.5} />
                   <span>Password meets length requirement (15+ characters)</span>
                 </p>
               ) : (
@@ -366,7 +366,7 @@ export function ClerkForgotPassword({ initialEmail = '', onSuccess, onCancel }) 
                 }`}>
                   {confirmPassword === newPassword && newPassword.length >= 15 ? (
                     <>
-                      <Check size={12} strokeWidth={3} className="text-[var(--accent-blue)]" />
+                      <Check size={12} strokeWidth={3} className="text-[var(--semantic-success)]" />
                       <span>Passwords match</span>
                     </>
                   ) : (
@@ -385,11 +385,11 @@ export function ClerkForgotPassword({ initialEmail = '', onSuccess, onCancel }) 
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Confirm your password"
                 required
-                className={`w-full px-4 py-3 pr-20 rounded-2xl bg-[var(--surface-2)] text-[var(--ink)] text-[16px] sm:text-sm focus:outline-none transition-all duration-150 min-h-[44px] ${
+                className={`w-full px-4 py-3 pr-20 rounded-[var(--r-md)] bg-[var(--canvas)] text-[var(--ink)] text-[16px] sm:text-sm focus:outline-none transition-all duration-150 min-h-[44px] ${
                   confirmPassword.length === 0
-                    ? 'border border-[var(--hairline)] focus:ring-2 focus:ring-[var(--accent-blue-ring)] focus:border-[var(--accent-blue)] focus:border-transparent'
+                    ? 'border border-[var(--input-border)] focus:ring-2 focus:ring-[var(--accent-ring)] focus:border-[var(--accent)]'
                     : confirmPassword === newPassword && newPassword.length >= 15
-                    ? 'border border-[var(--accent-blue)] bg-[var(--surface-2)] focus:ring-2 focus:ring-[var(--accent-blue-ring)]'
+                    ? 'border border-[var(--semantic-success)] bg-[var(--canvas)] focus:ring-2 focus:ring-[var(--semantic-success-bg)]'
                     : 'border border-[var(--semantic-danger)]/50 bg-[var(--semantic-danger-bg)] focus:ring-2 focus:ring-rose-200'
                 }`}
               />
@@ -430,7 +430,7 @@ export function ClerkForgotPassword({ initialEmail = '', onSuccess, onCancel }) 
                 </p>
               ) : confirmPassword === newPassword && newPassword.length >= 15 ? (
                 <p className="text-[11px] font-semibold text-[var(--semantic-success)] flex items-center gap-1.5">
-                  <CheckCircle2 size={13} className="text-[var(--accent-blue)] shrink-0" strokeWidth={2.5} />
+                  <CheckCircle2 size={13} className="text-[var(--semantic-success)] shrink-0" strokeWidth={2.5} />
                   <span>Passwords match</span>
                 </p>
               ) : (
@@ -466,7 +466,7 @@ export function ClerkForgotPassword({ initialEmail = '', onSuccess, onCancel }) 
               onClick={handleResendCode}
               disabled={resendCooldown > 0 || isLoading}
               className={`cursor-pointer text-xs font-medium ${
-                resendCooldown > 0 ? 'text-[var(--ink-muted)]' : 'text-[var(--accent-blue)] hover:underline font-bold'
+                resendCooldown > 0 ? 'text-[var(--ink-muted)]' : 'text-[var(--accent)] hover:underline font-bold'
               }`}
             >
               {resendCooldown > 0
@@ -480,7 +480,7 @@ export function ClerkForgotPassword({ initialEmail = '', onSuccess, onCancel }) 
       {/* STEP 3: SUCCESS */}
       {step === 'success' && (
         <div className="py-6 text-center space-y-3">
-          <div className="w-14 h-14 rounded-full bg-[var(--semantic-success-bg)] text-[var(--accent-blue)] flex items-center justify-center mx-auto shadow-sm">
+          <div className="w-14 h-14 rounded-full bg-[var(--semantic-success-bg)] text-[var(--accent)] flex items-center justify-center mx-auto shadow-sm">
             <CheckCircle2 size={32} />
           </div>
           <h4 className="text-base font-bold text-[var(--ink)]">
@@ -498,7 +498,7 @@ export function ClerkForgotPassword({ initialEmail = '', onSuccess, onCancel }) 
           <button
             type="button"
             onClick={onCancel}
-            className="cursor-pointer text-[var(--accent-blue)] hover:underline font-bold flex items-center gap-1 min-h-[44px]"
+            className="cursor-pointer text-[var(--accent)] hover:underline font-bold flex items-center gap-1 min-h-[44px]"
           >
             ← Back to Sign In
           </button>
