@@ -186,8 +186,13 @@ const orderController = {
     const yesterdayDate = new Date(Date.now() - 24 * 60 * 60 * 1000);
     const safeMinDate = yesterdayDate.toISOString().split('T')[0];
     const cleanPickupDate = (pickupDate || '').trim();
-    if (cleanPickupDate && cleanPickupDate < safeMinDate) {
-      return res.status(400).json({ error: 'Pickup date cannot be in the past. Please select today or a future date.' });
+    if (cleanPickupDate) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(cleanPickupDate)) {
+        return res.status(400).json({ error: 'Invalid pickup date format. Expected YYYY-MM-DD.' });
+      }
+      if (cleanPickupDate < safeMinDate) {
+        return res.status(400).json({ error: 'Pickup date cannot be in the past. Please select today or a future date.' });
+      }
     }
 
     const validatedPayment = ALLOWED_PAYMENT_STATUSES.includes(paymentStatus) ? paymentStatus : 'unpaid';
@@ -198,7 +203,8 @@ const orderController = {
     const shortCode = orderModel.getNextShortCode(workplaceId);
     const id = generateId('ord');
     const now = new Date().toISOString();
-    const cleanCreator = (createdBy || req.user.name || 'Staff').trim().substring(0, 50);
+    // Derive audit attribution strictly from authenticated user
+    const cleanCreator = (req.user.name || req.user.email || 'Staff').trim().substring(0, 50);
 
     const history = [
       {
@@ -262,12 +268,35 @@ const orderController = {
     const safeMinDate = yesterdayDate.toISOString().split('T')[0];
     if (updates.pickupDate !== undefined && updates.pickupDate !== null) {
       const cleanDate = String(updates.pickupDate).trim();
-      if (cleanDate && cleanDate < safeMinDate) {
-        return res.status(400).json({ error: 'Pickup date cannot be in the past. Please select today or a future date.' });
+      if (cleanDate) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(cleanDate)) {
+          return res.status(400).json({ error: 'Invalid pickup date format. Expected YYYY-MM-DD.' });
+        }
+        if (cleanDate < safeMinDate) {
+          return res.status(400).json({ error: 'Pickup date cannot be in the past. Please select today or a future date.' });
+        }
       }
     }
 
+    // Server-side RBAC: Only managers may modify supplier procurement workflow fields
+    const isChangingRequiresSupplier =
+      updates.requiresSupplierOrder !== undefined &&
+      Boolean(updates.requiresSupplierOrder) !== Boolean(current.requiresSupplierOrder);
+    const isChangingSupplierStatus =
+      updates.supplierOrderStatus !== undefined &&
+      updates.supplierOrderStatus !== current.supplierOrderStatus;
+
+    if ((isChangingRequiresSupplier || isChangingSupplierStatus) && req.user.role !== 'manager') {
+      return res.status(403).json({
+        error: 'Access denied: Manager permissions required to modify supplier procurement status.'
+      });
+    }
+
     // Business rule state machine logic
+    const targetRequiresSupplier = updates.requiresSupplierOrder !== undefined
+      ? Boolean(updates.requiresSupplierOrder)
+      : Boolean(current.requiresSupplierOrder);
+
     let targetSupplierStatus = updates.supplierOrderStatus !== undefined
       ? updates.supplierOrderStatus
       : current.supplierOrderStatus;
@@ -280,11 +309,23 @@ const orderController = {
       ? updates.paymentStatus
       : current.paymentStatus;
 
-    if (updates.supplierOrderStatus === 'arrived' && targetStatus !== 'completed' && targetStatus !== 'cancelled') {
+    if (!targetRequiresSupplier) {
+      targetSupplierStatus = 'not_needed';
+      if (targetStatus === 'pending_supplier') {
+        targetStatus = 'ready_for_pickup';
+      }
+    } else if (targetSupplierStatus === 'not_needed') {
+      targetSupplierStatus = 'pending';
+      if (targetStatus !== 'completed' && targetStatus !== 'cancelled') {
+        targetStatus = 'pending_supplier';
+      }
+    }
+
+    if (targetSupplierStatus === 'arrived' && targetStatus !== 'completed' && targetStatus !== 'cancelled') {
       targetStatus = 'ready_for_pickup';
     }
 
-    if ((updates.supplierOrderStatus === 'pending' || updates.supplierOrderStatus === 'ordered') && current.supplierOrderStatus === 'arrived') {
+    if ((targetSupplierStatus === 'pending' || targetSupplierStatus === 'ordered') && current.supplierOrderStatus === 'arrived' && targetStatus !== 'completed' && targetStatus !== 'cancelled') {
       targetStatus = 'pending_supplier';
     }
 
@@ -292,7 +333,7 @@ const orderController = {
       targetPayment = 'paid';
     }
 
-    if (targetStatus === 'completed' && (targetSupplierStatus === 'pending' || targetSupplierStatus === 'ordered')) {
+    if (targetStatus === 'completed' && targetRequiresSupplier && targetSupplierStatus !== 'arrived') {
       return res.status(400).json({
         error: 'Cannot complete handover: Items have not yet arrived from the supplier.'
       });
@@ -333,7 +374,8 @@ const orderController = {
       }
     }
 
-    const user = (updates.updatedBy || req.user.name || 'Staff').trim().substring(0, 50);
+    // Derive audit attribution strictly from authenticated user
+    const user = (req.user.name || req.user.email || 'Staff').trim().substring(0, 50);
     const sanitizedUpdates = {
       ...updates,
       storeId: targetStoreId,
@@ -391,7 +433,7 @@ const orderController = {
     }
 
     const now = new Date().toISOString();
-    const user = (req.body?.deletedBy || req.user.name || req.user.email || 'Team Member').trim().substring(0, 50);
+    const user = (req.user.name || req.user.email || 'Team Member').trim().substring(0, 50);
 
     const history = Array.isArray(current.history) ? [...current.history] : [];
     history.push({
@@ -429,7 +471,7 @@ const orderController = {
     }
 
     const now = new Date().toISOString();
-    const user = (req.body?.restoredBy || req.user.name || req.user.email || 'Team Member').trim().substring(0, 50);
+    const user = (req.user.name || req.user.email || 'Team Member').trim().substring(0, 50);
 
     const history = Array.isArray(current.history) ? [...current.history] : [];
     history.push({
@@ -452,7 +494,7 @@ const orderController = {
   },
 
   purgeOrders(req, res) {
-    const purgedCount = orderModel.purgeExpired();
+    const purgedCount = orderModel.purgeExpired(req.user.workplaceId);
     res.json({ success: true, purgedCount });
   }
 };

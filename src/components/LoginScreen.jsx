@@ -90,7 +90,7 @@ export function LoginScreen({ onLoginSuccess }) {
     fetch('/api/system/status')
       .then((res) => res.json())
       .then((data) => {
-        if (data && data.storeCount === 0 && data.memberCount === 0) {
+        if (data && (data.initialized === false || (data.storeCount === 0 && data.memberCount === 0))) {
           setActiveTab('register');
         }
       })
@@ -151,7 +151,8 @@ export function LoginScreen({ onLoginSuccess }) {
           if (setSignInActive && res.createdSessionId) {
             await setSignInActive({ session: res.createdSessionId });
           }
-          const user = await loginWithClerk(signInEmail.trim(), res.identifier);
+          const clerkToken = clerk?.session ? await clerk.session.getToken().catch(() => null) : null;
+          const user = await loginWithClerk(signInEmail.trim(), res.identifier, clerkToken);
           if (onLoginSuccess) onLoginSuccess(user);
           return;
         } else if (res.status === 'needs_second_factor') {
@@ -226,9 +227,11 @@ export function LoginScreen({ onLoginSuccess }) {
         // If signing in with the same email or no other email given, complete sign-in immediately
         if (!signInEmail.trim() || activeEmail === signInEmail.trim().toLowerCase()) {
           try {
+            const clerkToken = clerk?.session ? await clerk.session.getToken().catch(() => null) : null;
             const user = await loginWithClerk(
               activeEmail,
-              clerkUser?.fullName || clerk?.session?.user?.fullName
+              clerkUser?.fullName || clerk?.session?.user?.fullName,
+              clerkToken
             );
             if (onLoginSuccess) onLoginSuccess(user);
             return;
@@ -249,7 +252,8 @@ export function LoginScreen({ onLoginSuccess }) {
               if (setSignInActive && res.createdSessionId) {
                 await setSignInActive({ session: res.createdSessionId });
               }
-              const user = await loginWithClerk(signInEmail.trim(), res.identifier);
+              const clerkToken = clerk?.session ? await clerk.session.getToken().catch(() => null) : null;
+              const user = await loginWithClerk(signInEmail.trim(), res.identifier, clerkToken);
               if (onLoginSuccess) onLoginSuccess(user);
               return;
             }
@@ -317,7 +321,8 @@ export function LoginScreen({ onLoginSuccess }) {
           if (setSignInActive && completeSignIn.createdSessionId) {
             await setSignInActive({ session: completeSignIn.createdSessionId });
           }
-          const user = await loginWithClerk(signInEmail.trim(), completeSignIn.identifier);
+          const clerkToken = clerk?.session ? await clerk.session.getToken().catch(() => null) : null;
+          const user = await loginWithClerk(signInEmail.trim(), completeSignIn.identifier, clerkToken);
           if (onLoginSuccess) onLoginSuccess(user);
           return;
         } else {
@@ -375,7 +380,7 @@ export function LoginScreen({ onLoginSuccess }) {
     setErrorMsg('');
     setSuccessMsg('');
 
-    let clerkCreatedUserId = null;
+    let clerkToken = null;
 
     try {
       // 1. If Clerk verification was active, verify the code with Clerk first
@@ -385,10 +390,10 @@ export function LoginScreen({ onLoginSuccess }) {
             code
           });
           if (completeSignUp.status === 'complete') {
-            clerkCreatedUserId = completeSignUp.createdUserId;
             if (setSignUpActive && completeSignUp.createdSessionId) {
               await setSignUpActive({ session: completeSignUp.createdSessionId });
             }
+            clerkToken = clerk?.session ? await clerk.session.getToken().catch(() => null) : null;
           }
         } catch (clerkVerifyErr) {
           console.warn('Clerk email verification notice:', clerkVerifyErr);
@@ -403,7 +408,7 @@ export function LoginScreen({ onLoginSuccess }) {
       }
 
       // 2. Complete verification with our backend database
-      const user = await verifyEmailCode(verificationEmail, code, clerkCreatedUserId);
+      const user = await verifyEmailCode(verificationEmail, code, clerkToken);
       setSuccessMsg('Email successfully verified! Welcome to OrderHub.');
       if (onLoginSuccess) onLoginSuccess(user);
     } catch (err) {
@@ -588,7 +593,8 @@ export function LoginScreen({ onLoginSuccess }) {
     setShowForgotModal(false);
     setSuccessMsg('Password updated successfully! Welcome back.');
     try {
-      const user = await loginWithClerk(email, name);
+      const clerkToken = clerk?.session ? await clerk.session.getToken().catch(() => null) : null;
+      const user = await loginWithClerk(email, name, clerkToken);
       if (onLoginSuccess) onLoginSuccess(user);
     } catch (err) {
       console.warn('Post-reset login sync notice:', err);
@@ -596,24 +602,24 @@ export function LoginScreen({ onLoginSuccess }) {
   };
 
   return (
-    <div className="min-h-screen min-h-[100dvh] w-full bg-[#f2f0eb] flex flex-col justify-between p-3 xs:p-4 sm:p-6 text-[#212121]">
+    <div className="min-h-screen min-h-[100dvh] w-full bg-[var(--canvas)] flex flex-col justify-between p-3 xs:p-4 sm:p-6 text-[var(--ink)]">
       {/* Top Banner / Brand */}
       <div className="w-full max-w-md mx-auto pt-2.5 sm:pt-6 text-center">
-        <div className="inline-flex items-center justify-center w-13 h-13 xs:w-14 xs:h-14 sm:w-16 sm:h-16 rounded-full bg-[#1E3932] text-white shadow-md shadow-[#1E3932]/20 mb-2 sm:mb-3 border-2 border-[#006241]">
-          <ShoppingBag size={24} className="text-[#d4e9e2] sm:w-[26px] sm:h-[26px]" />
+        <div className="inline-flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-tr from-[var(--grad-violet)] via-[var(--grad-magenta)] to-[var(--grad-orange)] text-white shadow-[var(--shadow-float)] mb-2.5 sm:mb-3">
+          <ShoppingBag size={24} className="text-white sm:w-[26px] sm:h-[26px]" />
         </div>
-        <h1 className="text-xl xs:text-2xl sm:text-3xl font-bold tracking-tight text-[#1E3932]">
+        <h1 className="text-xl xs:text-2xl sm:text-3xl font-bold tracking-tight text-[var(--ink)]">
           OrderHub
         </h1>
-        <p className="text-xs sm:text-sm font-medium text-[#4b5563] mt-0.5 sm:mt-1">
+        <p className="text-xs sm:text-sm font-medium text-[var(--ink-muted)] mt-0.5 sm:mt-1">
           Universal Workplace Pre-Order & Pickup Management
         </p>
       </div>
 
       {/* Main Card */}
-      <div className="w-full max-w-md mx-auto my-auto bg-white rounded-3xl p-4 xs:p-5 sm:p-8 shadow-xs border border-[#e2dfd9] mt-3 sm:mt-4 mb-3 sm:mb-4">
+      <div className="w-full max-w-md mx-auto my-auto bg-[var(--surface-1)] rounded-3xl p-4 xs:p-5 sm:p-8 shadow-xs border border-[var(--hairline)] mt-3 sm:mt-4 mb-3 sm:mb-4">
         {/* Navigation Tabs (Sign In vs Create Account) */}
-        <div className="flex items-center p-1 bg-[#f2f0eb] rounded-2xl mb-4 sm:mb-5 border border-[#e2dfd9]">
+        <div className="flex items-center p-1 bg-[var(--canvas)] rounded-2xl mb-4 sm:mb-5 border border-[var(--hairline)]">
           <button
             type="button"
             onClick={() => {
@@ -625,8 +631,8 @@ export function LoginScreen({ onLoginSuccess }) {
             }}
             className={`cursor-pointer flex-1 py-2.5 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-1.5 min-h-[44px] ${
               activeTab === 'signin'
-                ? 'bg-white text-[#1E3932] shadow-xs'
-                : 'text-[#6b7280] hover:text-[#111827]'
+                ? 'bg-[var(--surface-1)] text-[var(--ink)] shadow-xs'
+                : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
             }`}
           >
             <LogIn size={14} />
@@ -643,8 +649,8 @@ export function LoginScreen({ onLoginSuccess }) {
             }}
             className={`cursor-pointer flex-1 py-2.5 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-1.5 min-h-[44px] ${
               activeTab === 'register'
-                ? 'bg-white text-[#1E3932] shadow-xs'
-                : 'text-[#6b7280] hover:text-[#111827]'
+                ? 'bg-[var(--surface-1)] text-[var(--ink)] shadow-xs'
+                : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
             }`}
           >
             <UserPlus size={14} />
@@ -654,7 +660,7 @@ export function LoginScreen({ onLoginSuccess }) {
 
         {/* Error Notification */}
         {errorMsg && (
-          <div className="mb-4 p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
+          <div className="mb-4 p-3 rounded-2xl bg-[var(--semantic-danger-bg)] border border-[var(--semantic-danger)]/30 text-[var(--semantic-danger-ink)] text-xs font-medium">
             {errorMsg}
           </div>
         )}
@@ -669,25 +675,25 @@ export function LoginScreen({ onLoginSuccess }) {
         {/* TAB 1: SIGN IN - 2FA STEP */}
         {activeTab === 'signin' && signInStep === 'second_factor' && (
           <form onSubmit={handleVerifySecondFactor} className="space-y-4">
-            <div className="bg-[#eaf4ef] p-3 rounded-2xl border border-[#c1e0d3] text-xs text-[#006241] flex items-center justify-between">
+            <div className="bg-[var(--semantic-success-bg)] p-3 rounded-2xl border border-[var(--semantic-success)]/30 text-xs text-[var(--semantic-success)] flex items-center justify-between">
               <div className="flex items-center gap-2 truncate">
-                <ShieldCheck size={16} className="shrink-0 text-[#00754A]" />
+                <ShieldCheck size={16} className="shrink-0 text-[var(--accent-blue)]" />
                 <span className="truncate">Two-Factor Security Verification</span>
               </div>
               <button
                 type="button"
                 onClick={handleCancelSecondFactor}
-                className="cursor-pointer text-[11px] font-bold text-[#00754A] hover:underline shrink-0 ml-2"
+                className="cursor-pointer text-[11px] font-bold text-[var(--accent-blue)] hover:underline shrink-0 ml-2"
               >
                 Back
               </button>
             </div>
 
             <div className="text-center space-y-1">
-              <h3 className="text-sm font-bold text-[#1E3932]">
+              <h3 className="text-sm font-bold text-[var(--ink)]">
                 Enter 6-Digit Verification Code
               </h3>
-              <p className="text-xs text-[#5a6265]">
+              <p className="text-xs text-[var(--ink-muted)]">
                 {secondFactorStrategy === 'totp'
                   ? 'Enter the 6-digit code from your Authenticator app.'
                   : `We sent a 6-digit verification code to ${secondFactorTarget}.`}
@@ -704,14 +710,14 @@ export function LoginScreen({ onLoginSuccess }) {
                 onChange={(e) => setSecondFactorCode(e.target.value.replace(/\D/g, ''))}
                 placeholder="123456"
                 required
-                className="w-full text-center text-xl tracking-widest font-mono font-bold py-3 px-4 rounded-2xl bg-[#f9f9f9] border border-[#d1d5db] text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#00754A] min-h-[48px]"
+                className="w-full text-center text-xl tracking-widest font-mono font-bold py-3 px-4 rounded-2xl bg-[var(--surface-2)] border border-[var(--hairline)] text-[var(--ink)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-blue-ring)] focus:border-[var(--accent-blue)] min-h-[48px]"
               />
             </div>
 
             <button
               type="submit"
               disabled={isSubmitting || secondFactorCode.length < 6}
-              className="cursor-pointer w-full py-3.5 px-6 rounded-full bg-[#00754A] hover:bg-[#006241] text-white font-bold text-sm tracking-wide shadow-md shadow-[#00754A]/25 transition-all duration-150 active:scale-[0.97] min-h-[48px] flex items-center justify-center gap-2"
+              className="cursor-pointer w-full py-3.5 px-6 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--on-primary)] font-bold text-sm tracking-wide shadow-md shadow-[var(--shadow-float)] transition-all duration-150 active:scale-[0.97] min-h-[48px] flex items-center justify-center gap-2"
             >
               <span>{isSubmitting ? 'Verifying...' : 'Verify & Sign In'}</span>
               <ArrowRight size={16} />
@@ -724,7 +730,7 @@ export function LoginScreen({ onLoginSuccess }) {
                   onClick={handleResendSecondFactor}
                   disabled={resendCooldown > 0 || isSubmitting}
                   className={`cursor-pointer inline-flex items-center gap-1 font-bold min-h-[36px] ${
-                    resendCooldown > 0 ? 'text-[#9ca3af] cursor-not-allowed' : 'text-[#00754A] hover:underline'
+                    resendCooldown > 0 ? 'text-[var(--ink-muted)] cursor-not-allowed' : 'text-[var(--accent-blue)] hover:underline'
                   }`}
                 >
                   <RefreshCw size={12} className={resendCooldown > 0 ? 'animate-spin' : ''} />
@@ -733,7 +739,7 @@ export function LoginScreen({ onLoginSuccess }) {
                 <button
                   type="button"
                   onClick={handleCancelSecondFactor}
-                  className="cursor-pointer text-[#6b7280] hover:text-[#111827] min-h-[36px] flex items-center"
+                  className="cursor-pointer text-[var(--ink-muted)] hover:text-[var(--ink)] min-h-[36px] flex items-center"
                 >
                   Cancel
                 </button>
@@ -745,26 +751,26 @@ export function LoginScreen({ onLoginSuccess }) {
         {/* TAB 1: SIGN IN - TEAM MEMBER EMAIL VERIFICATION STEP */}
         {activeTab === 'signin' && signInStep === 'email_verification' && (
           <form onSubmit={handleVerifyTeamMemberEmail} className="space-y-4">
-            <div className="bg-[#eaf4ef] p-3 rounded-2xl border border-[#c1e0d3] text-xs text-[#006241] flex items-center justify-between">
+            <div className="bg-[var(--semantic-success-bg)] p-3 rounded-2xl border border-[var(--semantic-success)]/30 text-xs text-[var(--semantic-success)] flex items-center justify-between">
               <div className="flex items-center gap-2 truncate">
-                <ShieldCheck size={16} className="shrink-0 text-[#00754A]" />
+                <ShieldCheck size={16} className="shrink-0 text-[var(--accent-blue)]" />
                 <span className="truncate font-bold">Team Member Email Verification</span>
               </div>
               <button
                 type="button"
                 onClick={handleCancelTeamVerification}
-                className="cursor-pointer text-[11px] font-bold text-[#00754A] hover:underline shrink-0 ml-2 min-h-[36px] flex items-center"
+                className="cursor-pointer text-[11px] font-bold text-[var(--accent-blue)] hover:underline shrink-0 ml-2 min-h-[36px] flex items-center"
               >
                 Back to Sign In
               </button>
             </div>
 
             <div className="text-center space-y-1">
-              <h3 className="text-sm font-bold text-[#1E3932]">
+              <h3 className="text-sm font-bold text-[var(--ink)]">
                 Verify Your Work Email
               </h3>
-              <p className="text-xs text-[#5a6265]">
-                Your manager generated your team account. Please enter the 6-digit verification code sent to <strong className="text-[#1E3932]">{verificationEmail}</strong>.
+              <p className="text-xs text-[var(--ink-muted)]">
+                Your manager generated your team account. Please enter the 6-digit verification code sent to <strong className="text-[var(--ink)]">{verificationEmail}</strong>.
               </p>
             </div>
 
@@ -778,14 +784,14 @@ export function LoginScreen({ onLoginSuccess }) {
                 onChange={(e) => setVerificationCodeInput(e.target.value.replace(/\D/g, ''))}
                 placeholder="123456"
                 required
-                className="w-full text-center text-xl tracking-widest font-mono font-bold py-3 px-4 rounded-2xl bg-[#f9f9f9] border border-[#d1d5db] text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#00754A] min-h-[48px] text-[16px] sm:text-xl"
+                className="w-full text-center text-xl tracking-widest font-mono font-bold py-3 px-4 rounded-2xl bg-[var(--surface-2)] border border-[var(--hairline)] text-[var(--ink)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-blue-ring)] focus:border-[var(--accent-blue)] min-h-[48px] text-[16px] sm:text-xl"
               />
             </div>
 
             <button
               type="submit"
               disabled={isSubmitting || verificationCodeInput.length < 6}
-              className="cursor-pointer w-full py-3.5 px-6 rounded-full bg-[#00754A] hover:bg-[#006241] text-white font-bold text-sm tracking-wide shadow-md shadow-[#00754A]/25 transition-all duration-150 active:scale-[0.97] min-h-[48px] flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="cursor-pointer w-full py-3.5 px-6 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--on-primary)] font-bold text-sm tracking-wide shadow-md shadow-[var(--shadow-float)] transition-all duration-150 active:scale-[0.97] min-h-[48px] flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isSubmitting ? (
                 <>
@@ -806,7 +812,7 @@ export function LoginScreen({ onLoginSuccess }) {
                 onClick={handleResendTeamMemberCode}
                 disabled={resendCooldown > 0 || isSubmitting}
                 className={`cursor-pointer inline-flex items-center gap-1 font-bold min-h-[44px] ${
-                  resendCooldown > 0 ? 'text-[#9ca3af] cursor-not-allowed' : 'text-[#00754A] hover:underline'
+                  resendCooldown > 0 ? 'text-[var(--ink-muted)] cursor-not-allowed' : 'text-[var(--accent-blue)] hover:underline'
                 }`}
               >
                 <RefreshCw size={12} className={resendCooldown > 0 ? 'animate-spin' : ''} />
@@ -815,7 +821,7 @@ export function LoginScreen({ onLoginSuccess }) {
               <button
                 type="button"
                 onClick={handleCancelTeamVerification}
-                className="cursor-pointer text-[#6b7280] hover:text-[#111827] min-h-[44px] flex items-center"
+                className="cursor-pointer text-[var(--ink-muted)] hover:text-[var(--ink)] min-h-[44px] flex items-center"
               >
                 Cancel
               </button>
@@ -827,7 +833,7 @@ export function LoginScreen({ onLoginSuccess }) {
         {activeTab === 'signin' && signInStep === 'form' && (
           <form onSubmit={handleSignInSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-bold text-[#374151] mb-1.5">
+              <label className="block text-xs font-bold text-[var(--ink)] mb-1.5">
                 Work / Login Email
               </label>
               <div className="relative">
@@ -837,21 +843,21 @@ export function LoginScreen({ onLoginSuccess }) {
                   onChange={(e) => setSignInEmail(e.target.value)}
                   placeholder="name@workplace.com"
                   required
-                  className="w-full px-4 py-3 pl-10 rounded-2xl bg-[#f9f9f9] border border-[#d1d5db] text-[#111827] text-[16px] sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#00754A] focus:border-transparent transition-all min-h-[44px]"
+                  className="w-full px-4 py-3 pl-10 rounded-2xl bg-[var(--surface-2)] border border-[var(--hairline)] text-[var(--ink)] text-[16px] sm:text-sm focus:outline-none focus:ring-2 focus:ring-[var(--accent-blue-ring)] focus:border-[var(--accent-blue)] focus:border-transparent transition-all min-h-[44px]"
                 />
-                <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#6b7280] pointer-events-none" />
+                <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--ink-muted)] pointer-events-none" />
               </div>
             </div>
 
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label className="block text-xs font-bold text-[#374151]">
+                <label className="block text-xs font-bold text-[var(--ink)]">
                   Password
                 </label>
                 <button
                   type="button"
                   onClick={() => setShowForgotModal(true)}
-                  className="cursor-pointer text-[11px] font-bold text-[#00754A] hover:underline min-h-[36px] flex items-center"
+                  className="cursor-pointer text-[11px] font-bold text-[var(--accent-blue)] hover:underline min-h-[36px] flex items-center"
                 >
                   Forgot password?
                 </button>
@@ -863,12 +869,12 @@ export function LoginScreen({ onLoginSuccess }) {
                   onChange={(e) => setSignInPassword(e.target.value)}
                   placeholder="••••••••"
                   required
-                  className="w-full px-4 py-3 pr-12 rounded-2xl bg-[#f9f9f9] border border-[#d1d5db] text-[#111827] text-[16px] sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#00754A] focus:border-transparent transition-all min-h-[44px]"
+                  className="w-full px-4 py-3 pr-12 rounded-2xl bg-[var(--surface-2)] border border-[var(--hairline)] text-[var(--ink)] text-[16px] sm:text-sm focus:outline-none focus:ring-2 focus:ring-[var(--accent-blue-ring)] focus:border-[var(--accent-blue)] focus:border-transparent transition-all min-h-[44px]"
                 />
                 <button
                   type="button"
                   onClick={() => setShowSignInPassword(!showSignInPassword)}
-                  className="cursor-pointer absolute right-1.5 top-1/2 -translate-y-1/2 text-[#6b7280] hover:text-[#111827] p-2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl hover:bg-black/5 transition-colors"
+                  className="cursor-pointer absolute right-1.5 top-1/2 -translate-y-1/2 text-[var(--ink-muted)] hover:text-[var(--ink)] p-2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl hover:bg-[var(--surface-3)] transition-colors"
                   aria-label={showSignInPassword ? 'Hide password' : 'Show password'}
                 >
                   {showSignInPassword ? <EyeOff size={17} /> : <Eye size={17} />}
@@ -879,14 +885,14 @@ export function LoginScreen({ onLoginSuccess }) {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="cursor-pointer w-full py-3.5 px-6 rounded-full bg-[#00754A] hover:bg-[#006241] text-white font-bold text-sm tracking-wide shadow-md shadow-[#00754A]/25 transition-all duration-150 active:scale-[0.97] min-h-[48px] flex items-center justify-center gap-2 mt-2"
+              className="cursor-pointer w-full py-3.5 px-6 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--on-primary)] font-bold text-sm tracking-wide shadow-md shadow-[var(--shadow-float)] transition-all duration-150 active:scale-[0.97] min-h-[48px] flex items-center justify-center gap-2 mt-2"
             >
               <span>{isSubmitting ? 'Signing In...' : 'Sign In to Workplace'}</span>
               <ArrowRight size={16} />
             </button>
 
             <div className="text-center pt-2">
-              <span className="text-xs text-[#6b7280]">
+              <span className="text-xs text-[var(--ink-muted)]">
                 Don't have an account yet?{' '}
                 <button
                   type="button"
@@ -896,7 +902,7 @@ export function LoginScreen({ onLoginSuccess }) {
                     setErrorMsg('');
                     setSuccessMsg('');
                   }}
-                  className="cursor-pointer font-bold text-[#00754A] hover:underline"
+                  className="cursor-pointer font-bold text-[var(--accent-blue)] hover:underline"
                 >
                   Create Workplace Account
                 </button>
@@ -911,9 +917,9 @@ export function LoginScreen({ onLoginSuccess }) {
             {/* STEP 1: FORM DETAILS */}
             {regStep === 'form' && (
               <form onSubmit={handleInitiateRegister} className="space-y-3.5">
-                <div className="bg-[#f7f6f2] p-3 rounded-2xl border border-[#e2dfd9] text-xs text-[#4b5563]">
-                  <div className="font-bold text-[#1E3932] mb-0.5 flex items-center gap-1.5">
-                    <Sparkles size={13} className="text-[#00754A]" />
+                <div className="bg-[var(--surface-2)] p-3 rounded-2xl border border-[var(--hairline)] text-xs text-[var(--ink-muted)]">
+                  <div className="font-bold text-[var(--ink)] mb-0.5 flex items-center gap-1.5">
+                    <Sparkles size={13} className="text-[var(--accent-blue)]" />
                     <span>Manager & Workplace Registration</span>
                   </div>
                   Set up your business and store. We'll send an email code to verify your account.
@@ -921,7 +927,7 @@ export function LoginScreen({ onLoginSuccess }) {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-bold text-[#374151] mb-1">
+                    <label className="block text-xs font-bold text-[var(--ink)] mb-1">
                       Manager Name *
                     </label>
                     <input
@@ -930,11 +936,11 @@ export function LoginScreen({ onLoginSuccess }) {
                       onChange={(e) => setRegName(e.target.value)}
                       placeholder="e.g. Jordan Smith"
                       required
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#f9f9f9] border border-[#d1d5db] text-[#111827] text-[16px] sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#00754A] min-h-[44px]"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--surface-2)] border border-[var(--hairline)] text-[var(--ink)] text-[16px] sm:text-sm focus:outline-none focus:ring-2 focus:ring-[var(--accent-blue-ring)] focus:border-[var(--accent-blue)] min-h-[44px]"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-[#374151] mb-1">
+                    <label className="block text-xs font-bold text-[var(--ink)] mb-1">
                       Work Email *
                     </label>
                     <input
@@ -943,28 +949,28 @@ export function LoginScreen({ onLoginSuccess }) {
                       onChange={(e) => setRegEmail(e.target.value)}
                       placeholder="jordan@mybusiness.com"
                       required
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#f9f9f9] border border-[#d1d5db] text-[#111827] text-[16px] sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#00754A] min-h-[44px]"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--surface-2)] border border-[var(--hairline)] text-[var(--ink)] text-[16px] sm:text-sm focus:outline-none focus:ring-2 focus:ring-[var(--accent-blue-ring)] focus:border-[var(--accent-blue)] min-h-[44px]"
                     />
                   </div>
                 </div>
 
                 <div>
                   <div className="flex items-center justify-between mb-1">
-                    <label className="block text-xs font-bold text-[#374151]">
+                    <label className="block text-xs font-bold text-[var(--ink)]">
                       Password (min. 15 characters) *
                     </label>
                     {regPassword.length > 0 && (
                       <span className={`inline-flex items-center gap-1 text-[11px] font-semibold transition-all duration-150 ${
-                        regPassword.length >= 15 ? 'text-[#006241]' : 'text-[#c82014]'
+                        regPassword.length >= 15 ? 'text-[var(--semantic-success)]' : 'text-[var(--semantic-danger-ink)]'
                       }`}>
                         {regPassword.length >= 15 ? (
                           <>
-                            <Check size={12} strokeWidth={3} className="text-[#00754A]" />
+                            <Check size={12} strokeWidth={3} className="text-[var(--accent-blue)]" />
                             <span>Requirement met</span>
                           </>
                         ) : (
                           <>
-                            <X size={12} strokeWidth={3} className="text-[#c82014]" />
+                            <X size={12} strokeWidth={3} className="text-[var(--semantic-danger-ink)]" />
                             <span>{15 - regPassword.length} more character{15 - regPassword.length > 1 ? 's' : ''}</span>
                           </>
                         )}
@@ -978,26 +984,26 @@ export function LoginScreen({ onLoginSuccess }) {
                       onChange={(e) => setRegPassword(e.target.value)}
                       placeholder="At least 15 characters"
                       required
-                      className={`w-full px-3.5 py-2.5 pr-20 rounded-xl bg-[#f9f9f9] text-[#111827] text-[16px] sm:text-sm focus:outline-none transition-all duration-150 min-h-[44px] ${
+                      className={`w-full px-3.5 py-2.5 pr-20 rounded-xl bg-[var(--surface-2)] text-[var(--ink)] text-[16px] sm:text-sm focus:outline-none transition-all duration-150 min-h-[44px] ${
                         regPassword.length === 0
-                          ? 'border border-[#d1d5db] focus:ring-2 focus:ring-[#00754A] focus:border-transparent'
+                          ? 'border border-[var(--hairline)] focus:ring-2 focus:ring-[var(--accent-blue-ring)] focus:border-[var(--accent-blue)] focus:border-transparent'
                           : regPassword.length >= 15
-                          ? 'border border-[#00754A] bg-[#00754A]/[0.02] focus:ring-2 focus:ring-[#00754A]/30'
-                          : 'border border-rose-400 bg-rose-50/[0.2] focus:ring-2 focus:ring-rose-200'
+                          ? 'border border-[var(--accent-blue)] bg-[var(--surface-2)] focus:ring-2 focus:ring-[var(--accent-blue-ring)]'
+                          : 'border border-[var(--semantic-danger)]/50 bg-[var(--semantic-danger-bg)] focus:ring-2 focus:ring-rose-200'
                       }`}
                     />
                     <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
                       {regPassword.length > 0 && (
                         regPassword.length >= 15 ? (
                           <div
-                            className="w-6 h-6 rounded-full bg-[#d4e9e2] text-[#006241] flex items-center justify-center shadow-xs transition-all duration-200"
+                            className="w-6 h-6 rounded-full bg-[var(--semantic-success-bg)] text-[var(--semantic-success)] flex items-center justify-center shadow-xs transition-all duration-200"
                             title="Password requirement fulfilled (15+ characters)"
                           >
                             <Check size={13} strokeWidth={3} />
                           </div>
                         ) : (
                           <div
-                            className="w-6 h-6 rounded-full bg-rose-100 text-[#c82014] flex items-center justify-center shadow-xs transition-all duration-200"
+                            className="w-6 h-6 rounded-full bg-[var(--semantic-danger-bg)] text-[var(--semantic-danger-ink)] flex items-center justify-center shadow-xs transition-all duration-200"
                             title={`Must be at least 15 characters (${15 - regPassword.length} more needed)`}
                           >
                             <X size={13} strokeWidth={3} />
@@ -1007,7 +1013,7 @@ export function LoginScreen({ onLoginSuccess }) {
                       <button
                         type="button"
                         onClick={() => setShowRegPassword(!showRegPassword)}
-                        className="cursor-pointer text-[#6b7280] hover:text-[#111827] p-2 rounded-xl hover:bg-black/5 min-h-[44px] min-w-[44px] flex items-center justify-center transition-colors"
+                        className="cursor-pointer text-[var(--ink-muted)] hover:text-[var(--ink)] p-2 rounded-xl hover:bg-[var(--surface-3)] min-h-[44px] min-w-[44px] flex items-center justify-center transition-colors"
                         title={showRegPassword ? 'Hide password' : 'Show password'}
                       >
                         {showRegPassword ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -1017,18 +1023,18 @@ export function LoginScreen({ onLoginSuccess }) {
                   {/* Micro requirement indicator row */}
                   <div className="mt-1.5 flex items-center gap-1.5">
                     {regPassword.length === 0 ? (
-                      <p className="text-[11px] text-[#6b7280] flex items-center gap-1.5">
+                      <p className="text-[11px] text-[var(--ink-muted)] flex items-center gap-1.5">
                         <span className="w-1.5 h-1.5 rounded-full bg-[#9ca3af]" />
                         <span>Must be 15 or more characters</span>
                       </p>
                     ) : regPassword.length >= 15 ? (
-                      <p className="text-[11px] font-semibold text-[#006241] flex items-center gap-1.5">
-                        <CheckCircle2 size={13} className="text-[#00754A] shrink-0" strokeWidth={2.5} />
+                      <p className="text-[11px] font-semibold text-[var(--semantic-success)] flex items-center gap-1.5">
+                        <CheckCircle2 size={13} className="text-[var(--accent-blue)] shrink-0" strokeWidth={2.5} />
                         <span>Password meets length requirement (15+ characters)</span>
                       </p>
                     ) : (
-                      <p className="text-[11px] font-medium text-[#c82014] flex items-center gap-1.5">
-                        <XCircle size={13} className="text-[#c82014] shrink-0" strokeWidth={2.5} />
+                      <p className="text-[11px] font-medium text-[var(--semantic-danger-ink)] flex items-center gap-1.5">
+                        <XCircle size={13} className="text-[var(--semantic-danger-ink)] shrink-0" strokeWidth={2.5} />
                         <span>Must be 15 or more characters ({15 - regPassword.length} more needed)</span>
                       </p>
                     )}
@@ -1036,7 +1042,7 @@ export function LoginScreen({ onLoginSuccess }) {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#374151] mb-1">
+                  <label className="block text-xs font-bold text-[var(--ink)] mb-1">
                     Business / Workplace Name
                   </label>
                   <input
@@ -1044,18 +1050,18 @@ export function LoginScreen({ onLoginSuccess }) {
                     value={regWorkplaceName}
                     onChange={(e) => setRegWorkplaceName(e.target.value)}
                     placeholder="e.g. Green Meadow Market"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#f9f9f9] border border-[#d1d5db] text-[#111827] text-[16px] sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#00754A] min-h-[44px]"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--surface-2)] border border-[var(--hairline)] text-[var(--ink)] text-[16px] sm:text-sm focus:outline-none focus:ring-2 focus:ring-[var(--accent-blue-ring)] focus:border-[var(--accent-blue)] min-h-[44px]"
                   />
                 </div>
 
-                <div className="pt-2 border-t border-[#f0eee9]">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#6b7280] mb-2 flex items-center gap-1.5">
-                    <Store size={13} className="text-[#00754A]" />
+                <div className="pt-2 border-t border-[var(--hairline-soft)]">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)] mb-2 flex items-center gap-1.5">
+                    <Store size={13} className="text-[var(--accent-blue)]" />
                     <span>Initial Store / Location</span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-bold text-[#374151] mb-1">
+                      <label className="block text-xs font-bold text-[var(--ink)] mb-1">
                         Store Location Name
                       </label>
                       <input
@@ -1063,11 +1069,11 @@ export function LoginScreen({ onLoginSuccess }) {
                         value={regStoreName}
                         onChange={(e) => setRegStoreName(e.target.value)}
                         placeholder="e.g. Downtown Flagship"
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#f9f9f9] border border-[#d1d5db] text-[#111827] text-[16px] sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#00754A] min-h-[44px]"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--surface-2)] border border-[var(--hairline)] text-[var(--ink)] text-[16px] sm:text-sm focus:outline-none focus:ring-2 focus:ring-[var(--accent-blue-ring)] focus:border-[var(--accent-blue)] min-h-[44px]"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-[#374151] mb-1">
+                      <label className="block text-xs font-bold text-[var(--ink)] mb-1">
                         Location Code
                       </label>
                       <input
@@ -1075,7 +1081,7 @@ export function LoginScreen({ onLoginSuccess }) {
                         value={regStoreCode}
                         onChange={(e) => setRegStoreCode(e.target.value)}
                         placeholder="e.g. DTWN"
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#f9f9f9] border border-[#d1d5db] text-[#111827] text-[16px] sm:text-sm uppercase font-mono focus:outline-none focus:ring-2 focus:ring-[#00754A] min-h-[44px]"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--surface-2)] border border-[var(--hairline)] text-[var(--ink)] text-[16px] sm:text-sm uppercase font-mono focus:outline-none focus:ring-2 focus:ring-[var(--accent-blue-ring)] focus:border-[var(--accent-blue)] min-h-[44px]"
                       />
                     </div>
                   </div>
@@ -1084,7 +1090,7 @@ export function LoginScreen({ onLoginSuccess }) {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="cursor-pointer w-full py-3.5 px-6 rounded-full bg-[#1E3932] hover:bg-[#162a25] text-white font-bold text-sm tracking-wide shadow-md shadow-[#1E3932]/25 transition-all duration-150 active:scale-[0.97] min-h-[48px] flex items-center justify-center gap-2 mt-2"
+                  className="cursor-pointer w-full py-3.5 px-6 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--on-primary)] font-semibold text-sm tracking-wide transition-all duration-150 active:scale-[0.97] min-h-[48px] flex items-center justify-center gap-2 mt-2"
                 >
                   <span>{isSubmitting ? 'Sending Verification Code...' : 'Send Verification Code'}</span>
                   <ArrowRight size={16} />
@@ -1097,7 +1103,7 @@ export function LoginScreen({ onLoginSuccess }) {
                       setActiveTab('signin');
                       setErrorMsg('');
                     }}
-                    className="cursor-pointer text-xs font-bold text-[#00754A] hover:underline"
+                    className="cursor-pointer text-xs font-bold text-[var(--accent-blue)] hover:underline"
                   >
                     Already have an account? Sign In
                   </button>
@@ -1108,9 +1114,9 @@ export function LoginScreen({ onLoginSuccess }) {
             {/* STEP 2: EMAIL CODE VERIFICATION */}
             {regStep === 'verify' && (
               <form onSubmit={handleVerifyRegisterCode} className="space-y-4">
-                <div className="bg-[#eaf4ef] p-3 rounded-2xl border border-[#c1e0d3] text-xs text-[#006241] flex items-center justify-between">
+                <div className="bg-[var(--semantic-success-bg)] p-3 rounded-2xl border border-[var(--semantic-success)]/30 text-xs text-[var(--semantic-success)] flex items-center justify-between">
                   <div className="flex items-center gap-2 truncate">
-                    <Mail size={16} className="shrink-0 text-[#00754A]" />
+                    <Mail size={16} className="shrink-0 text-[var(--accent-blue)]" />
                     <span className="truncate">Code sent to: <strong>{regEmail}</strong></span>
                   </div>
                   <button
@@ -1119,17 +1125,17 @@ export function LoginScreen({ onLoginSuccess }) {
                       setRegStep('form');
                       setErrorMsg('');
                     }}
-                    className="cursor-pointer text-[11px] font-bold text-[#00754A] hover:underline shrink-0 ml-2"
+                    className="cursor-pointer text-[11px] font-bold text-[var(--accent-blue)] hover:underline shrink-0 ml-2"
                   >
                     Edit Email
                   </button>
                 </div>
 
                 <div className="text-center space-y-1">
-                  <h3 className="text-sm font-bold text-[#1E3932]">
+                  <h3 className="text-sm font-bold text-[var(--ink)]">
                     Enter 6-Digit Email Code
                   </h3>
-                  <p className="text-xs text-[#5a6265]">
+                  <p className="text-xs text-[var(--ink-muted)]">
                     Check your inbox for the verification code sent to activate your account.
                   </p>
                 </div>
@@ -1144,14 +1150,14 @@ export function LoginScreen({ onLoginSuccess }) {
                     onChange={(e) => setRegVerificationCode(e.target.value.replace(/\D/g, ''))}
                     placeholder="123456"
                     required
-                    className="w-full px-4 py-3 rounded-2xl bg-[#f9f9f9] border border-[#d1d5db] text-[#111827] text-center font-mono text-xl tracking-widest focus:outline-none focus:ring-2 focus:ring-[#00754A] min-h-[48px]"
+                    className="w-full px-4 py-3 rounded-2xl bg-[var(--surface-2)] border border-[var(--hairline)] text-[var(--ink)] text-center font-mono text-xl tracking-widest focus:outline-none focus:ring-2 focus:ring-[var(--accent-blue-ring)] focus:border-[var(--accent-blue)] min-h-[48px]"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="cursor-pointer w-full py-3.5 px-6 rounded-full bg-[#00754A] hover:bg-[#006241] text-white font-bold text-sm tracking-wide shadow-md shadow-[#00754A]/25 transition-all duration-150 active:scale-[0.98] min-h-[44px] flex items-center justify-center gap-2"
+                  className="cursor-pointer w-full py-3.5 px-6 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--on-primary)] font-bold text-sm tracking-wide shadow-md shadow-[var(--shadow-float)] transition-all duration-150 active:scale-[0.98] min-h-[44px] flex items-center justify-center gap-2"
                 >
                   {isSubmitting ? (
                     <>
@@ -1173,7 +1179,7 @@ export function LoginScreen({ onLoginSuccess }) {
                       setRegStep('form');
                       setErrorMsg('');
                     }}
-                    className="cursor-pointer text-[#4b5563] hover:text-[#111827] font-semibold"
+                    className="cursor-pointer text-[var(--ink-muted)] hover:text-[var(--ink)] font-semibold"
                   >
                     ← Back to Details
                   </button>
@@ -1183,7 +1189,7 @@ export function LoginScreen({ onLoginSuccess }) {
                     onClick={handleResendRegisterCode}
                     disabled={resendCooldown > 0 || isSubmitting}
                     className={`cursor-pointer font-medium ${
-                      resendCooldown > 0 ? 'text-[#9ca3af]' : 'text-[#00754A] hover:underline font-bold'
+                      resendCooldown > 0 ? 'text-[var(--ink-muted)]' : 'text-[var(--accent-blue)] hover:underline font-bold'
                     }`}
                   >
                     {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend Code'}
@@ -1195,9 +1201,9 @@ export function LoginScreen({ onLoginSuccess }) {
         )}
 
         {/* Clean Discrete Footer */}
-        <div className="mt-5 pt-3.5 border-t border-[#f0eee9] flex items-center justify-center text-xs text-[#6b7280]">
-          <div className="flex items-center gap-1.5 text-[11px] text-[#5a6265]">
-            <ShieldCheck size={13} className="text-[#00754A]" />
+        <div className="mt-5 pt-3.5 border-t border-[var(--hairline-soft)] flex items-center justify-center text-xs text-[var(--ink-muted)]">
+          <div className="flex items-center gap-1.5 text-[11px] text-[var(--ink-muted)]">
+            <ShieldCheck size={13} className="text-[var(--accent-blue)]" />
             <span>Encrypted Authentication &amp; Verification</span>
           </div>
         </div>
@@ -1205,22 +1211,22 @@ export function LoginScreen({ onLoginSuccess }) {
 
       {/* Forgot Password Modal */}
       {showForgotModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in">
-          <div className="bg-white rounded-t-3xl sm:rounded-3xl max-w-md w-full max-h-[92dvh] sm:max-h-[88vh] flex flex-col shadow-2xl border border-[#e2dfd9] overflow-hidden animate-slide-up sm:animate-scale-up">
+        <div className="fixed inset-0 z-50 bg-[#141a16]/45 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in">
+          <div className="bg-[var(--surface-1)] rounded-t-3xl sm:rounded-3xl max-w-md w-full max-h-[92dvh] sm:max-h-[88vh] flex flex-col shadow-2xl border border-[var(--hairline)] overflow-hidden animate-slide-up sm:animate-scale-up">
             {/* Grab handle for mobile bottom sheet */}
             <div className="w-12 h-1.5 bg-[#d1d5db] rounded-full mx-auto my-2 sm:hidden shrink-0" />
 
             {/* Pinned Sticky Header */}
-            <div className="sticky top-0 z-20 bg-white px-4 sm:px-6 pt-3 pb-3 border-b border-[#f0eee9] flex items-center justify-between shrink-0">
+            <div className="sticky top-0 z-20 bg-[var(--surface-1)] px-4 sm:px-6 pt-3 pb-3 border-b border-[var(--hairline-soft)] flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#1E3932] text-white flex items-center justify-center shrink-0 shadow-xs">
-                  <Mail size={16} className="text-[#d4e9e2]" />
+                <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[var(--surface-1)] text-[var(--ink)] flex items-center justify-center shrink-0 shadow-xs">
+                  <Mail size={16} className="text-[var(--ink-muted)]" />
                 </div>
                 <div className="min-w-0">
-                  <h3 className="text-sm xs:text-base sm:text-lg font-bold text-[#1E3932] leading-tight truncate">
+                  <h3 className="text-sm xs:text-base sm:text-lg font-bold text-[var(--ink)] leading-tight truncate">
                     Reset Password
                   </h3>
-                  <p className="text-[11px] text-[#5a6265] font-medium truncate">
+                  <p className="text-[11px] text-[var(--ink-muted)] font-medium truncate">
                     We will send a 6-digit code to your email
                   </p>
                 </div>
@@ -1228,7 +1234,7 @@ export function LoginScreen({ onLoginSuccess }) {
               <button
                 type="button"
                 onClick={() => setShowForgotModal(false)}
-                className="cursor-pointer p-2 rounded-full hover:bg-[#f2f0eb] text-[#6b7280] min-w-[44px] min-h-[44px] flex items-center justify-center transition-colors shrink-0"
+                className="cursor-pointer p-2 rounded-full hover:bg-[var(--canvas)] text-[var(--ink-muted)] min-w-[44px] min-h-[44px] flex items-center justify-center transition-colors shrink-0"
                 aria-label="Close dialog"
               >
                 <X size={18} />

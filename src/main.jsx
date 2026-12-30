@@ -20,13 +20,14 @@ function ClerkBridge({ children }) {
     clerkPubKey,
     loginWithClerk,
     registerClerkSignOut,
+    registerClerkGetToken,
     handleClerkSessionTerminated,
     registerClerkDeleteUser,
     currentUser
   } = useAuthContext();
 
-  const handleClerkUserLoaded = useCallback((email, name) => {
-    loginWithClerk(email, name);
+  const handleClerkUserLoaded = useCallback((email, name, clerkToken) => {
+    loginWithClerk(email, name, clerkToken).catch(() => {});
   }, [loginWithClerk]);
 
   return (
@@ -35,12 +36,19 @@ function ClerkBridge({ children }) {
       currentUser={currentUser}
       onClerkUserLoaded={handleClerkUserLoaded}
       onRegisterSignOut={registerClerkSignOut}
+      onRegisterGetToken={registerClerkGetToken}
       onClerkSessionTerminated={handleClerkSessionTerminated}
       onRegisterDeleteAccount={registerClerkDeleteUser}
     >
       {children}
     </ClerkWrapper>
   );
+}
+
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
 }
 
 createRoot(document.getElementById('root')).render(

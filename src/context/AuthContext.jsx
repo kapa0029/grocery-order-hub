@@ -216,36 +216,47 @@ export function AuthProvider({ children }) {
     return userObj;
   }, [setCurrentStoreId, fetchStores, fetchStaff]);
 
+  const clerkGetTokenRef = React.useRef(null);
+  const registerClerkGetToken = useCallback((fn) => {
+    clerkGetTokenRef.current = fn;
+  }, []);
+
   // Sync member on Clerk authentication
-  const loginWithClerk = useCallback(async (email, displayName = null) => {
+  const loginWithClerk = useCallback(async (email, displayName = null, explicitToken = null) => {
     const cleanEmail = (email || '').trim().toLowerCase();
     try {
+      const clerkToken = explicitToken || (clerkGetTokenRef.current ? await clerkGetTokenRef.current() : null);
+      const headers = { 'Content-Type': 'application/json' };
+      if (clerkToken) {
+        headers['Authorization'] = `Bearer ${clerkToken}`;
+      }
+
       const res = await fetch('/api/auth/member-lookup', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({ email: cleanEmail, name: displayName })
       });
 
-      let memberData = null;
-      let token = null;
-      if (res.ok) {
-        const lookup = await res.json();
-        memberData = lookup.member;
-        token = lookup.token;
+      const lookup = await res.json().catch(() => ({}));
+      if (!res.ok || !lookup.member || !lookup.token) {
+        throw new Error(lookup.error || 'Clerk authentication verification failed');
       }
+
+      const memberData = lookup.member;
+      const token = lookup.token;
 
       // Wipe any cross-session order caches from prior logins
       clearClientCaches();
 
       const userObj = sanitizeClientUser({
-        id: memberData?.id || '',
-        email: cleanEmail,
-        name: (memberData && memberData.name) || displayName || cleanEmail.split('@')[0],
-        role: (memberData && memberData.role) || 'manager',
-        storeId: (memberData && memberData.storeId) || 'all',
-        workplaceId: memberData?.workplaceId || '',
-        workplaceName: memberData?.workplaceName || '',
-        token: token || memberData?.token || ''
+        id: memberData.id,
+        email: memberData.email || cleanEmail,
+        name: memberData.name || displayName || cleanEmail.split('@')[0],
+        role: memberData.role,
+        storeId: memberData.storeId || 'all',
+        workplaceId: memberData.workplaceId || '',
+        workplaceName: memberData.workplaceName || '',
+        token
       });
 
       localStorage.removeItem(EXPLICIT_SIGNOUT_KEY);
@@ -275,17 +286,23 @@ export function AuthProvider({ children }) {
       return userObj;
     } catch (err) {
       console.error('Clerk login sync error:', err);
-      return null;
+      throw err;
     }
   }, [setCurrentStoreId, fetchStores, fetchStaff]);
 
   // Complete email verification for team members onboarded by managers
-  const verifyEmailCode = useCallback(async (email, code, clerkUserId = '') => {
+  const verifyEmailCode = useCallback(async (email, code, explicitClerkToken = null) => {
     const cleanEmail = (email || '').trim().toLowerCase();
+    const clerkToken = explicitClerkToken || (clerkGetTokenRef.current ? await clerkGetTokenRef.current() : null);
+    const headers = { 'Content-Type': 'application/json' };
+    if (clerkToken) {
+      headers['Authorization'] = `Bearer ${clerkToken}`;
+    }
+
     const res = await fetch('/api/auth/verify-email', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: cleanEmail, code: String(code).trim(), clerkUserId })
+      headers,
+      body: JSON.stringify({ email: cleanEmail, code: String(code).trim() })
     });
 
     const data = await res.json();
@@ -431,31 +448,32 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
-  // Permanently delete user account from Clerk (if active) and local SQLite database
-  const deleteAccount = useCallback(async (customEmail = null) => {
-    const emailToDelete = (customEmail || currentUser?.email || '').trim().toLowerCase();
-    if (!emailToDelete) return;
+  // Permanently delete user account from local SQLite database and Clerk (if active)
+  const deleteAccount = useCallback(async () => {
+    if (!currentUser?.token) {
+      throw new Error('Authentication required to delete account');
+    }
 
     try {
+      // Delete from backend first so manager-protection rules are enforced before removing Clerk user
+      const res = await fetch('/api/auth/account', {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${currentUser.token}`
+        }
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || 'Failed to delete account');
+      }
+
       if (clerkDeleteUserRef.current) {
         try {
           await clerkDeleteUserRef.current();
         } catch (err) {
           console.warn('Clerk cloud delete note:', err);
         }
-      }
-
-      const res = await fetch('/api/auth/account', {
-        method: 'DELETE',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${currentUser?.token || ''}`
-        },
-        body: JSON.stringify({ email: emailToDelete })
-      });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.error || 'Failed to delete account');
       }
     } catch (err) {
       console.warn('Local account delete note:', err);
@@ -576,8 +594,7 @@ export function AuthProvider({ children }) {
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${currentUser.token || ''}`
-        },
-        body: JSON.stringify({ email: currentUser.email })
+        }
       });
       if (res.status === 401) {
         clearClientCaches();
@@ -656,6 +673,7 @@ export function AuthProvider({ children }) {
         clerkPubKey,
         saveClerkKey,
         registerClerkSignOut,
+        registerClerkGetToken,
         registerClerkDeleteUser,
         isLoadingAuth
       }}

@@ -68,9 +68,7 @@ export function useOrders(onToast, currentStoreId, currentUser) {
         : '/api/orders';
       const res = await fetch(url, {
         headers: {
-          'Authorization': `Bearer ${user.token}`,
-          'x-user-id': user.id || '',
-          'x-user-email': user.email || ''
+          'Authorization': `Bearer ${user.token}`
         }
       });
       if (res.ok) {
@@ -100,9 +98,7 @@ export function useOrders(onToast, currentStoreId, currentUser) {
         : '/api/orders/archived';
       const res = await fetch(url, {
         headers: {
-          'Authorization': `Bearer ${user.token}`,
-          'x-user-id': user.id || '',
-          'x-user-email': user.email || ''
+          'Authorization': `Bearer ${user.token}`
         }
       });
       if (res.ok) {
@@ -283,12 +279,10 @@ export function useOrders(onToast, currentStoreId, currentUser) {
         setSyncStatus('live');
         if (reconnectTimeoutRef.current) clearTimeout(reconnectTimeoutRef.current);
         const user = currentUserRef.current;
-        if (user?.token || user?.id) {
+        if (user?.token) {
           socket.send(JSON.stringify({
             type: 'AUTH',
-            token: user.token,
-            userId: user.id,
-            workplaceId: user.workplaceId
+            token: user.token
           }));
         }
       };
@@ -334,12 +328,10 @@ export function useOrders(onToast, currentStoreId, currentUser) {
   // Re-authenticate socket whenever currentUser changes
   useEffect(() => {
     if (socketRef.current && socketRef.current.readyState === WebSocket.OPEN) {
-      if (currentUser?.token || currentUser?.id) {
+      if (currentUser?.token) {
         socketRef.current.send(JSON.stringify({
           type: 'AUTH',
-          token: currentUser.token,
-          userId: currentUser.id,
-          workplaceId: currentUser.workplaceId
+          token: currentUser.token
         }));
       }
     }
@@ -350,9 +342,7 @@ export function useOrders(onToast, currentStoreId, currentUser) {
     const user = currentUserRef.current;
     return {
       'Content-Type': 'application/json',
-      'Authorization': `Bearer ${user?.token || ''}`,
-      'x-user-id': user?.id || '',
-      'x-user-email': user?.email || ''
+      'Authorization': `Bearer ${user?.token || ''}`
     };
   };
 

@@ -6,6 +6,7 @@ const stmts = {
   selectByWorkplaceAndStore: db.prepare("SELECT * FROM store_members WHERE workplaceId = ? AND (storeId = ? OR storeId = 'all') ORDER BY name ASC"),
   selectByStore: db.prepare("SELECT * FROM store_members WHERE storeId = ? OR storeId = 'all' ORDER BY name ASC"),
   selectByEmail: db.prepare('SELECT * FROM store_members WHERE LOWER(email) = LOWER(?)'),
+  selectByClerkUserId: db.prepare('SELECT * FROM store_members WHERE clerkUserId = ?'),
   selectById: db.prepare('SELECT * FROM store_members WHERE id = ?'),
   selectByIdAndWorkplace: db.prepare('SELECT * FROM store_members WHERE id = ? AND workplaceId = ?'),
   insert: db.prepare(`
@@ -58,6 +59,11 @@ const memberModel = {
   findByEmail(email) {
     if (!email) return null;
     return stmts.selectByEmail.get(email.trim().toLowerCase());
+  },
+
+  findByClerkUserId(clerkUserId) {
+    if (!clerkUserId) return null;
+    return stmts.selectByClerkUserId.get(String(clerkUserId).trim());
   },
 
   findById(id) {

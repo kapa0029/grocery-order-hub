@@ -66,6 +66,12 @@ const stmts = {
     DELETE FROM orders 
     WHERE deletedAt IS NOT NULL 
       AND datetime(deletedAt) < datetime('now', '-30 days')
+  `),
+  purgeByWorkplace: db.prepare(`
+    DELETE FROM orders
+    WHERE workplaceId = ?
+      AND deletedAt IS NOT NULL
+      AND datetime(deletedAt) < datetime('now', '-30 days')
   `)
 };
 
@@ -228,9 +234,11 @@ const orderModel = {
     return info.changes > 0;
   },
 
-  purgeExpired() {
+  purgeExpired(workplaceId = null) {
     try {
-      const info = stmts.purge.run();
+      const info = workplaceId
+        ? stmts.purgeByWorkplace.run(workplaceId)
+        : stmts.purge.run();
       if (info.changes > 0) {
         console.log(`[retention] Purged ${info.changes} archived orders older than 30 days.`);
       }

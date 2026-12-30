@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { X, Check, ShoppingBag, Store, Phone, AlertCircle } from 'lucide-react';
 import { formatPhoneNumber, getCursorPositionAfterFormatting, isPhoneComplete, isPhoneInvalid, getLocalDateString } from '../utils/formatters';
+import ModalShell from './ui/ModalShell';
 
 export default function NewOrderModal({
   isOpen,
@@ -192,287 +193,260 @@ export default function NewOrderModal({
     }
   };
 
-  return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-hidden animate-fade-in"
-    >
-      <div
-        className="w-full max-w-lg bg-[#f2f0eb] border-t sm:border border-[#e2dfd9] rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col max-h-[92dvh] sm:max-h-[88vh] animate-slide-up sm:animate-scale-up overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
+  const footer = (
+    <div className="flex items-center justify-end gap-2.5 sm:gap-3">
+      <button
+        type="button"
+        onClick={onClose}
+        className="cursor-pointer flex-1 sm:flex-initial px-5 py-2.5 rounded-full bg-[var(--surface-2)] hover:bg-[var(--surface-3)] border border-[var(--hairline)] text-xs font-semibold text-[var(--ink)] min-h-[44px] flex items-center justify-center transition-all active:scale-[0.98]"
       >
-        {/* Mobile Grab Handle Pill */}
-        <div className="w-12 h-1.5 bg-[#d1d5db] rounded-full mx-auto my-2 sm:hidden shrink-0" />
+        Cancel
+      </button>
+      <button
+        type="submit"
+        form="new-order-form"
+        disabled={isSubmitting}
+        className="cursor-pointer flex-1 sm:flex-initial px-6 py-2.5 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] disabled:opacity-40 text-[var(--on-primary)] text-xs font-semibold transition-all active:scale-[0.97] min-h-[44px] flex items-center justify-center gap-1.5"
+      >
+        <Check size={14} />
+        <span>{isSubmitting ? 'Creating...' : 'Create Order'}</span>
+      </button>
+    </div>
+  );
 
-        {/* Sticky Modal Header */}
-        <div className="sticky top-0 z-20 px-4 sm:px-5 py-3 sm:py-3.5 bg-[#1E3932] text-white border-b border-[#2b5148] flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-full bg-[#00754A] flex items-center justify-center text-white shrink-0">
-              <ShoppingBag size={16} />
-            </div>
-            <div className="min-w-0">
-              <h2 className="text-sm xs:text-base sm:text-lg font-bold text-white tracking-tight leading-tight truncate">
-                New Customer Order
-              </h2>
-              <span className="text-[11px] xs:text-xs text-[#d4e9e2]/80 block mt-0.5 truncate">
-                Fast order intake for pre-order pickup
-              </span>
-            </div>
-          </div>
-          <button
-            type="button"
-            className="cursor-pointer w-9 h-9 rounded-full text-white/80 hover:text-white hover:bg-white/10 flex items-center justify-center transition-colors min-h-[44px] min-w-[44px] shrink-0"
-            onClick={onClose}
-            aria-label="Close modal"
-          >
-            <X size={18} />
-          </button>
-        </div>
-
-        {/* Form with scrollable body and sticky footer */}
-        <form onSubmit={handleSubmit} className="flex flex-col flex-1 overflow-hidden">
-          {/* Scrollable Form Body */}
-          <div
-            ref={scrollContainerRef}
-            className="flex-1 overflow-y-auto px-4 sm:px-5 py-4 space-y-3.5 sm:space-y-4 touch-scroll overscroll-contain"
-          >
-            {/* Store Location Selection (Available if user has access to multiple stores) */}
-            {stores.length > 1 ? (
-              <div className="bg-white rounded-2xl p-3 border border-[#e2dfd9]">
-                <label className="block text-xs font-bold text-[#374151] mb-1 flex items-center gap-1.5">
-                  <Store size={13} className="text-[#00754A]" />
-                  <span>Store Location *</span>
-                </label>
-                <select
-                  value={storeId}
-                  onChange={(e) => setStoreId(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl bg-[#f9f9f9] border border-[#d1d5db] text-[#1E3932] text-base sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#00754A] min-h-[44px] cursor-pointer"
-                >
-                  {stores.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name} ({s.locationCode})
-                    </option>
-                  ))}
-                </select>
-              </div>
-            ) : null}
-
-            {/* Customer Details */}
-            <div className="bg-white rounded-2xl p-3.5 sm:p-4 border border-[#e2dfd9] space-y-3">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-[#6b7280]">
-                Customer Information
-              </h3>
-              <div>
-                <label className="block text-xs font-bold text-[#374151] mb-1">
-                  Customer Name *
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. John Doe"
-                  value={customerName}
-                  onChange={(e) => setCustomerName(e.target.value)}
-                  onFocus={handleInputFocus}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#f9f9f9] border border-[#d1d5db] text-[#111827] text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#00754A] min-h-[44px]"
-                />
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label htmlFor="customer-phone" className="text-xs font-bold text-[#374151] flex items-center gap-1.5 cursor-pointer">
-                    <Phone size={13} className="text-[#00754A]" />
-                    <span>Phone Number *</span>
-                  </label>
-                  {customerPhone && (
-                    isPhoneComplete(customerPhone) ? (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#00754A]">
-                        <Check size={12} strokeWidth={2.5} />
-                        <span>Ready</span>
-                      </span>
-                    ) : isPhoneInvalid(customerPhone) ? (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-600">
-                        <AlertCircle size={12} strokeWidth={2.5} />
-                        <span>Extensions not supported</span>
-                      </span>
-                    ) : (
-                      <span className="text-[11px] text-[#6b7280] font-medium">
-                        {customerPhone.replace(/\D/g, '').length}/10 digits
-                      </span>
-                    )
-                  )}
-                </div>
-                <div className="relative flex items-center">
-                  <input
-                    id="customer-phone"
-                    ref={phoneInputRef}
-                    type="tel"
-                    inputMode="tel"
-                    required
-                    placeholder="(555) 123-4567"
-                    value={customerPhone}
-                    onChange={handlePhoneChange}
-                    onKeyDown={handlePhoneKeyDown}
-                    onPaste={handlePhonePaste}
-                    onFocus={handleInputFocus}
-                    maxLength={25}
-                    className={`w-full px-3.5 py-2.5 pr-10 rounded-xl bg-[#f9f9f9] border text-[#111827] text-base sm:text-sm font-mono tracking-tight focus:outline-none focus:ring-2 min-h-[44px] transition-colors ${
-                      isPhoneInvalid(customerPhone)
-                        ? 'border-rose-400 focus:ring-rose-500 focus:border-rose-500'
-                        : 'border-[#d1d5db] focus:ring-[#00754A]'
-                    }`}
-                  />
-                  {customerPhone && (
-                    <button
-                      type="button"
-                      onClick={handleClearPhone}
-                      aria-label="Clear phone number"
-                      className="absolute right-1 w-9 h-9 min-h-[44px] min-w-[44px] flex items-center justify-center text-[#9ca3af] hover:text-[#374151] active:scale-95 transition-all cursor-pointer rounded-full"
-                    >
-                      <span className="w-5 h-5 rounded-full bg-[#e5e7eb] hover:bg-[#d1d5db] flex items-center justify-center text-[#4b5563]">
-                        <X size={12} strokeWidth={2.5} />
-                      </span>
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* Items Ordered */}
-            <div className="bg-white rounded-2xl p-3.5 sm:p-4 border border-[#e2dfd9]">
-              <label className="block text-xs font-bold text-[#374151] mb-1">
-                Items & Quantities *
+  return (
+    <ModalShell
+      isOpen={isOpen}
+      onClose={onClose}
+      title="New Customer Order"
+      subtitle="Fast order intake for pre-order pickup"
+      icon={<ShoppingBag size={16} />}
+      maxWidthClass="sm:max-w-lg"
+      ariaLabelledBy="new-order-title"
+      footer={footer}
+    >
+      <form id="new-order-form" onSubmit={handleSubmit}>
+        <div
+          ref={scrollContainerRef}
+          className="px-4 sm:px-5 py-4 space-y-3.5 sm:space-y-4"
+        >
+          {/* Store Location Selection */}
+          {stores.length > 1 ? (
+            <div className="bg-[var(--surface-2)] rounded-[var(--r-lg)] p-3.5 border border-[var(--hairline)]">
+              <label className="block text-xs font-semibold text-[var(--ink-muted)] mb-1.5 flex items-center gap-1.5">
+                <Store size={13} className="text-[var(--accent-blue)]" />
+                <span>Store Location *</span>
               </label>
-              <textarea
-                required
-                rows={3}
-                placeholder="e.g. 2x Organic Whole Milk, 1x Fresh Sourdough Loaf"
-                value={items}
-                onChange={(e) => setItems(e.target.value)}
-                onFocus={handleInputFocus}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#f9f9f9] border border-[#d1d5db] text-[#111827] text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#00754A] min-h-[80px]"
-              />
+              <select
+                value={storeId}
+                onChange={(e) => setStoreId(e.target.value)}
+                className="w-full px-3 py-2.5 rounded-[var(--r-md)] bg-[var(--surface-1)] border border-[var(--hairline)] text-[var(--ink)] text-base sm:text-sm font-medium focus:outline-none focus:border-[var(--accent-blue)] focus:shadow-[var(--shadow-blue-ring)] min-h-[44px] cursor-pointer"
+              >
+                {stores.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name} ({s.locationCode})
+                  </option>
+                ))}
+              </select>
             </div>
+          ) : null}
 
-            {/* Pickup & Payment */}
-            <div className="bg-white rounded-2xl p-3.5 sm:p-4 border border-[#e2dfd9] space-y-3">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-[#6b7280]">
-                Pickup & Payment
-              </h3>
-              <div className="grid grid-cols-1 xs:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-[#374151] mb-1">
-                    Pickup Date
-                  </label>
-                  <input
-                    type="date"
-                    min={todayStr}
-                    value={pickupDate}
-                    onChange={(e) => setPickupDate(e.target.value)}
-                    onFocus={handleInputFocus}
-                    className="w-full px-3 py-2.5 rounded-xl bg-[#f9f9f9] border border-[#d1d5db] text-[#111827] text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#00754A] min-h-[44px]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-[#374151] mb-1">
-                    Pickup Time
-                  </label>
-                  <input
-                    type="time"
-                    value={pickupTime}
-                    onChange={(e) => setPickupTime(e.target.value)}
-                    onFocus={handleInputFocus}
-                    className="w-full px-3 py-2.5 rounded-xl bg-[#f9f9f9] border border-[#d1d5db] text-[#111827] text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#00754A] min-h-[44px]"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-[#374151] mb-1.5">
-                  Payment Status
-                </label>
-                <div className="grid grid-cols-1 xs:grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setPaymentStatus('unpaid')}
-                    className={`cursor-pointer py-2.5 px-3 rounded-full text-xs font-bold transition-all min-h-[44px] flex items-center justify-center ${
-                      paymentStatus === 'unpaid'
-                        ? 'bg-[#fdf4db] text-[#b45309] border border-[#fef3c7] shadow-xs'
-                        : 'bg-[#f9f9f9] text-[#6b7280] border border-[#d1d5db]'
-                    }`}
-                  >
-                    Unpaid (Pay at Pickup)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPaymentStatus('paid')}
-                    className={`cursor-pointer py-2.5 px-3 rounded-full text-xs font-bold transition-all min-h-[44px] flex items-center justify-center ${
-                      paymentStatus === 'paid'
-                        ? 'bg-[#d4e9e2] text-[#006241] border border-[#bbf7d0] shadow-xs'
-                        : 'bg-[#f9f9f9] text-[#6b7280] border border-[#d1d5db]'
-                    }`}
-                  >
-                    Paid in Advance
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* Supplier Order Requirement (Distributor) */}
-            <div className="bg-white rounded-2xl p-3.5 sm:p-4 border border-[#e2dfd9]">
-              <label className="flex items-center gap-3 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={requiresSupplierOrder}
-                  onChange={(e) => setRequiresSupplierOrder(e.target.checked)}
-                  className="w-5 h-5 rounded text-[#00754A] focus:ring-[#00754A] cursor-pointer shrink-0"
-                />
-                <div>
-                  <span className="text-xs font-bold text-[#1E3932] block">
-                    Requires Special Distributor / Supplier Order
-                  </span>
-                  <span className="text-[11px] text-[#5a6265]">
-                    Items are not in store; manager will place order with supplier
-                  </span>
-                </div>
-              </label>
-            </div>
-
-            {/* Notes */}
-            <div className="bg-white rounded-2xl p-3 border border-[#e2dfd9]">
-              <label className="block text-xs font-bold text-[#374151] mb-1">
-                Internal Order Notes (Optional)
+          {/* Customer Details */}
+          <div className="bg-[var(--surface-2)] rounded-[var(--r-lg)] p-3.5 sm:p-4 border border-[var(--hairline)] space-y-3">
+            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+              Customer Information
+            </h3>
+            <div>
+              <label className="block text-xs font-medium text-[var(--ink)] mb-1.5">
+                Customer Name *
               </label>
               <input
                 type="text"
-                placeholder="e.g. VIP client, wrap in cooler bag"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#f9f9f9] border border-[#d1d5db] text-[#111827] text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#00754A] min-h-[44px]"
+                required
+                placeholder="e.g. John Doe"
+                value={customerName}
+                onChange={(e) => setCustomerName(e.target.value)}
+                onFocus={handleInputFocus}
+                className="w-full px-3.5 py-2.5 rounded-[var(--r-md)] bg-[var(--surface-1)] border border-[var(--hairline)] text-[var(--ink)] placeholder:text-[var(--ink-muted)] text-base sm:text-sm focus:outline-none focus:border-[var(--accent-blue)] focus:shadow-[var(--shadow-blue-ring)] min-h-[44px]"
               />
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <label htmlFor="customer-phone" className="text-xs font-medium text-[var(--ink)] flex items-center gap-1.5 cursor-pointer">
+                  <Phone size={13} className="text-[var(--accent-blue)]" />
+                  <span>Phone Number *</span>
+                </label>
+                {customerPhone && (
+                  isPhoneComplete(customerPhone) ? (
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--semantic-success)]">
+                      <Check size={12} strokeWidth={2.5} />
+                      <span>Ready</span>
+                    </span>
+                  ) : isPhoneInvalid(customerPhone) ? (
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--semantic-danger-ink)]">
+                      <AlertCircle size={12} strokeWidth={2.5} />
+                      <span>Extensions not supported</span>
+                    </span>
+                  ) : (
+                    <span className="text-[11px] font-mono tabular-nums text-[var(--ink-muted)] font-medium">
+                      {customerPhone.replace(/\D/g, '').length}/10 digits
+                    </span>
+                  )
+                )}
+              </div>
+              <div className="relative flex items-center">
+                <input
+                  id="customer-phone"
+                  ref={phoneInputRef}
+                  type="tel"
+                  inputMode="tel"
+                  required
+                  placeholder="(555) 123-4567"
+                  value={customerPhone}
+                  onChange={handlePhoneChange}
+                  onKeyDown={handlePhoneKeyDown}
+                  onPaste={handlePhonePaste}
+                  onFocus={handleInputFocus}
+                  maxLength={25}
+                  className={`w-full px-3.5 py-2.5 pr-11 rounded-[var(--r-md)] bg-[var(--surface-1)] border text-[var(--ink)] placeholder:text-[var(--ink-muted)] text-base sm:text-sm font-mono tabular-nums tracking-tight focus:outline-none min-h-[44px] transition-colors ${
+                    isPhoneInvalid(customerPhone)
+                      ? 'border-[var(--semantic-danger)] focus:shadow-[var(--shadow-blue-ring)]'
+                      : 'border-[var(--hairline)] focus:border-[var(--accent-blue)] focus:shadow-[var(--shadow-blue-ring)]'
+                  }`}
+                />
+                {customerPhone && (
+                  <button
+                    type="button"
+                    onClick={handleClearPhone}
+                    aria-label="Clear phone number"
+                    className="absolute right-0.5 w-11 h-11 flex items-center justify-center text-[var(--ink-muted)] hover:text-[var(--ink)] active:scale-95 transition-all cursor-pointer rounded-full"
+                  >
+                    <span className="w-5 h-5 rounded-full bg-[var(--surface-3)] flex items-center justify-center text-[var(--ink)]">
+                      <X size={12} strokeWidth={2.5} />
+                    </span>
+                  </button>
+                )}
+              </div>
             </div>
           </div>
 
-          {/* Sticky Modal Action Footer */}
-          <div className="sticky bottom-0 z-20 bg-white border-t border-[#e2dfd9] px-4 sm:px-5 py-3 flex items-center justify-end gap-2.5 sm:gap-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] shrink-0">
-            <button
-              type="button"
-              onClick={onClose}
-              className="cursor-pointer flex-1 sm:flex-initial px-5 py-2.5 rounded-full border border-[#d1d5db] text-xs font-bold text-[#4b5563] hover:bg-[#f2f0eb] min-h-[44px] flex items-center justify-center"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="cursor-pointer flex-1 sm:flex-initial px-6 py-2.5 rounded-full bg-[#00754A] hover:bg-[#006241] text-white text-xs font-bold shadow-xs transition-all active:scale-[0.97] min-h-[44px] flex items-center justify-center gap-1.5"
-            >
-              <Check size={14} />
-              <span>{isSubmitting ? 'Creating...' : 'Create Order'}</span>
-            </button>
+          {/* Items Ordered */}
+          <div className="bg-[var(--surface-2)] rounded-[var(--r-lg)] p-3.5 sm:p-4 border border-[var(--hairline)]">
+            <label className="block text-xs font-medium text-[var(--ink)] mb-1.5">
+              Items &amp; Quantities *
+            </label>
+            <textarea
+              required
+              rows={3}
+              placeholder="e.g. 2x Organic Whole Milk, 1x Fresh Sourdough Loaf"
+              value={items}
+              onChange={(e) => setItems(e.target.value)}
+              onFocus={handleInputFocus}
+              className="w-full px-3.5 py-2.5 rounded-[var(--r-md)] bg-[var(--surface-1)] border border-[var(--hairline)] text-[var(--ink)] placeholder:text-[var(--ink-muted)] text-base sm:text-sm focus:outline-none focus:border-[var(--accent-blue)] focus:shadow-[var(--shadow-blue-ring)] min-h-[88px]"
+            />
           </div>
-        </form>
-      </div>
-    </div>
+
+          {/* Pickup & Payment */}
+          <div className="bg-[var(--surface-2)] rounded-[var(--r-lg)] p-3.5 sm:p-4 border border-[var(--hairline)] space-y-3">
+            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+              Pickup &amp; Payment
+            </h3>
+            <div className="grid grid-cols-1 xs:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-[var(--ink)] mb-1.5">
+                  Pickup Date
+                </label>
+                <input
+                  type="date"
+                  min={todayStr}
+                  value={pickupDate}
+                  onChange={(e) => setPickupDate(e.target.value)}
+                  onFocus={handleInputFocus}
+                  className="w-full px-3 py-2.5 rounded-[var(--r-md)] bg-[var(--surface-1)] border border-[var(--hairline)] text-[var(--ink)] text-base sm:text-sm focus:outline-none focus:border-[var(--accent-blue)] focus:shadow-[var(--shadow-blue-ring)] min-h-[44px]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[var(--ink)] mb-1.5">
+                  Pickup Time
+                </label>
+                <input
+                  type="time"
+                  value={pickupTime}
+                  onChange={(e) => setPickupTime(e.target.value)}
+                  onFocus={handleInputFocus}
+                  className="w-full px-3 py-2.5 rounded-[var(--r-md)] bg-[var(--surface-1)] border border-[var(--hairline)] text-[var(--ink)] text-base sm:text-sm focus:outline-none focus:border-[var(--accent-blue)] focus:shadow-[var(--shadow-blue-ring)] min-h-[44px]"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-[var(--ink)] mb-1.5">
+                Payment Status
+              </label>
+              <div className="grid grid-cols-1 xs:grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPaymentStatus('unpaid')}
+                  className={`cursor-pointer py-2.5 px-3 rounded-full text-xs font-semibold transition-all min-h-[44px] flex items-center justify-center border ${
+                    paymentStatus === 'unpaid'
+                      ? 'bg-[var(--semantic-warning-bg)] text-[var(--semantic-warning)] border-[var(--semantic-warning)]/40'
+                      : 'bg-[var(--surface-1)] text-[var(--ink-muted)] border-[var(--hairline)] hover:text-[var(--ink)]'
+                  }`}
+                >
+                  Unpaid (Pay at Pickup)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPaymentStatus('paid')}
+                  className={`cursor-pointer py-2.5 px-3 rounded-full text-xs font-semibold transition-all min-h-[44px] flex items-center justify-center border ${
+                    paymentStatus === 'paid'
+                      ? 'bg-[var(--semantic-success-bg)] text-[var(--semantic-success)] border-[var(--semantic-success)]/40'
+                      : 'bg-[var(--surface-1)] text-[var(--ink-muted)] border-[var(--hairline)] hover:text-[var(--ink)]'
+                  }`}
+                >
+                  Paid in Advance
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Supplier Order Requirement */}
+          <div className="bg-[var(--surface-2)] rounded-[var(--r-lg)] p-3.5 sm:p-4 border border-[var(--hairline)]">
+            <label className="flex items-center gap-3 cursor-pointer min-h-[44px]">
+              <input
+                type="checkbox"
+                checked={requiresSupplierOrder}
+                onChange={(e) => setRequiresSupplierOrder(e.target.checked)}
+                className="w-5 h-5 rounded accent-[var(--accent-blue)] cursor-pointer shrink-0"
+              />
+              <div>
+                <span className="text-xs font-semibold text-[var(--ink)] block">
+                  Requires Special Distributor / Supplier Order
+                </span>
+                <span className="text-[11px] text-[var(--ink-muted)]">
+                  Items are not in store; manager will place order with supplier
+                </span>
+              </div>
+            </label>
+          </div>
+
+          {/* Notes */}
+          <div className="bg-[var(--surface-2)] rounded-[var(--r-lg)] p-3.5 border border-[var(--hairline)]">
+            <label className="block text-xs font-medium text-[var(--ink)] mb-1.5">
+              Internal Order Notes (Optional)
+            </label>
+            <input
+              type="text"
+              placeholder="e.g. VIP client, wrap in cooler bag"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              onFocus={handleInputFocus}
+              className="w-full px-3.5 py-2.5 rounded-[var(--r-md)] bg-[var(--surface-1)] border border-[var(--hairline)] text-[var(--ink)] placeholder:text-[var(--ink-muted)] text-base sm:text-sm focus:outline-none focus:border-[var(--accent-blue)] focus:shadow-[var(--shadow-blue-ring)] min-h-[44px]"
+            />
+          </div>
+        </div>
+      </form>
+    </ModalShell>
   );
 }

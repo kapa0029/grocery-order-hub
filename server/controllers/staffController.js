@@ -4,6 +4,8 @@ const { hashPassword, generateId, sanitizeMember, parseStoreIds, userHasStoreAcc
 const emailService = require('../services/emailService');
 const { broadcast } = require('../services/websocketService');
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 const staffController = {
   getStaff(req, res) {
     if (req.user.role !== 'manager') {
@@ -15,9 +17,10 @@ const staffController = {
     }
 
     const { storeId } = req.query;
+    const allRows = memberModel.findByWorkplace(workplaceId);
     const rows = storeId && storeId !== 'all'
-      ? memberModel.findByWorkplaceAndStore(workplaceId, storeId)
-      : memberModel.findByWorkplace(workplaceId);
+      ? allRows.filter((m) => userHasStoreAccess(m, storeId))
+      : allRows;
 
     res.json(rows.map(sanitizeMember));
   },
@@ -27,7 +30,7 @@ const staffController = {
     const cleanEmail = (email || '').trim().toLowerCase();
     const cleanName = (name || '').trim();
 
-    if (!cleanEmail || !cleanEmail.includes('@') || cleanEmail.length < 5) {
+    if (!cleanEmail || !EMAIL_REGEX.test(cleanEmail) || cleanEmail.length > 254) {
       return res.status(400).json({ error: 'A valid email address is required' });
     }
     if (!cleanName || cleanName.length < 2 || cleanName.length > 100) {
@@ -42,8 +45,8 @@ const staffController = {
       return res.status(409).json({ error: 'A team member with this email already exists' });
     }
 
-    if (!password || password.trim().length < 15) {
-      return res.status(400).json({ error: 'Password is required and must be at least 15 characters long' });
+    if (!password || typeof password !== 'string' || password.trim().length < 15 || password.trim().length > 256) {
+      return res.status(400).json({ error: 'Password is required and must be between 15 and 256 characters long' });
     }
 
     // Verify assigned store location(s) belong to this workplace
@@ -108,9 +111,11 @@ const staffController = {
         return res.status(400).json({ error: 'Invalid access role. Must be "manager" or "staff".' });
       }
 
-      // Safety rule: Never demote the only manager in the workplace
+      // Safety rule: Never demote the only active manager in the workplace
       if (member.role === 'manager' && role === 'staff') {
-        const workplaceManagers = memberModel.findByWorkplace(workplaceId).filter((m) => m.role === 'manager');
+        const workplaceManagers = memberModel
+          .findByWorkplace(workplaceId)
+          .filter((m) => m.role === 'manager' && (m.status || 'active') === 'active');
         if (workplaceManagers.length <= 1) {
           return res.status(400).json({
             error: 'Cannot demote the only manager in your workplace. Please promote another team member to manager first.'
@@ -153,6 +158,19 @@ const staffController = {
     if (status !== undefined) {
       if (status !== 'active' && status !== 'inactive') {
         return res.status(400).json({ error: 'Invalid status. Must be "active" or "inactive".' });
+      }
+      if (member.id === req.user.id && status === 'inactive') {
+        return res.status(400).json({ error: 'Cannot deactivate your own account.' });
+      }
+      if (member.role === 'manager' && status === 'inactive') {
+        const activeManagers = memberModel
+          .findByWorkplace(workplaceId)
+          .filter((m) => m.role === 'manager' && (m.status || 'active') === 'active');
+        if (activeManagers.length <= 1) {
+          return res.status(400).json({
+            error: 'Cannot deactivate the only active manager in your workplace.'
+          });
+        }
       }
       targetStatus = status;
     }

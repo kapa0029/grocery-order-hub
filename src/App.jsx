@@ -11,6 +11,7 @@ import EditOrderModal from './components/EditOrderModal';
 import OrderDetailsModal from './components/OrderDetailsModal';
 import HandoverModal from './components/HandoverModal';
 import StoreManagementModal from './components/StoreManagementModal';
+import BottomDock from './components/ui/BottomDock';
 import { LoginScreen } from './components/LoginScreen';
 import Toast from './components/Toast';
 import { useAuthContext } from './context/AuthContext';
@@ -258,12 +259,12 @@ export default function App() {
   // Loading state
   if (isLoadingAuth) {
     return (
-      <div className="min-h-screen bg-[#f2f0eb] flex items-center justify-center">
+      <div className="min-h-screen min-h-[100dvh] bg-[var(--canvas)] flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
-          <div className="w-12 h-12 rounded-full bg-[#1E3932] flex items-center justify-center text-white animate-pulse">
-            <ShoppingBag size={24} className="text-[#d4e9e2]" />
+          <div className="w-12 h-12 rounded-full bg-gradient-to-tr from-[var(--grad-violet)] via-[var(--grad-magenta)] to-[var(--grad-orange)] flex items-center justify-center text-white animate-pulse shadow-lg">
+            <ShoppingBag size={22} />
           </div>
-          <span className="text-sm font-bold text-[#1E3932]">Loading OrderHub...</span>
+          <span className="text-sm font-medium text-[var(--ink-muted)]">Loading OrderHub...</span>
         </div>
       </div>
     );
@@ -275,11 +276,11 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen min-h-[100dvh] w-full bg-[#f2f0eb] text-[#212121] flex flex-col font-sans pb-24">
+    <div className="min-h-screen min-h-[100dvh] w-full bg-[var(--canvas)] text-[var(--ink)] flex flex-col font-sans pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] sm:pb-24">
       {/* Toast Notifications */}
       <Toast toasts={toasts} />
 
-      {/* Starbucks Themed Header */}
+      {/* Frosted Dark Header */}
       <Header
         onOpenStoreModal={() => setIsStoreModalOpen(true)}
       />
@@ -288,22 +289,25 @@ export default function App() {
       <main className="max-w-4xl mx-auto px-3 xs:px-4 sm:px-6 w-full flex-1">
         {/* Onboarding Banner if no stores exist yet */}
         {isManager && stores.length === 0 && (
-          <div className="mt-3.5 sm:mt-4 p-4 sm:p-5 rounded-3xl bg-amber-50 border border-amber-300 text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4 shadow-xs animate-fade-in">
+          <div
+            className="mt-3.5 sm:mt-4 p-4 sm:p-5 rounded-[var(--r-xl)] bg-[var(--surface-1)] border border-[var(--semantic-warning)]/40 text-[var(--ink)] flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4 animate-fade-in"
+            style={{ boxShadow: 'var(--edge-light)' }}
+          >
             <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-full bg-amber-200 flex items-center justify-center shrink-0 text-amber-800">
+              <div className="w-10 h-10 rounded-full bg-[var(--semantic-warning-bg)] border border-[var(--semantic-warning)]/30 flex items-center justify-center shrink-0 text-[var(--semantic-warning)]">
                 <Store size={20} />
               </div>
               <div className="min-w-0">
-                <h3 className="font-bold text-sm text-amber-950">Welcome to Your Workplace Hub!</h3>
-                <p className="text-xs text-amber-800 mt-0.5 leading-relaxed">
-                  You haven't set up any store or fulfillment locations yet. Create your first location to start taking customer pre-orders and onboarding team members.
+                <h3 className="font-semibold text-sm text-[var(--ink)]">Welcome to Your Workplace Hub!</h3>
+                <p className="text-xs text-[var(--ink-muted)] mt-0.5 leading-relaxed">
+                  You haven&apos;t set up any store or fulfillment locations yet. Create your first location to start taking customer pre-orders and onboarding team members.
                 </p>
               </div>
             </div>
             <button
               type="button"
               onClick={() => setIsStoreModalOpen(true)}
-              className="cursor-pointer w-full sm:w-auto px-5 py-2.5 rounded-full bg-[#00754A] hover:bg-[#006241] text-white text-xs font-bold tracking-wide shadow-xs shrink-0 flex items-center justify-center gap-1.5 min-h-[44px] transition-all active:scale-[0.98]"
+              className="cursor-pointer w-full sm:w-auto px-5 py-2.5 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--on-primary)] text-xs font-semibold tracking-wide shrink-0 flex items-center justify-center gap-1.5 min-h-[44px] transition-all active:scale-[0.98]"
             >
               <Plus size={15} />
               <span>Create Location</span>
@@ -312,15 +316,15 @@ export default function App() {
         )}
 
         {/* Active Store Location Banner */}
-        <div className="mt-3 sm:mt-3.5 flex items-center justify-between text-xs font-medium text-[#5a6265] px-1 gap-2 flex-wrap">
+        <div className="mt-3 sm:mt-3.5 flex items-center justify-between text-xs font-medium text-[var(--ink-muted)] px-1 gap-2 flex-wrap">
           <div className="flex items-center gap-1.5 min-w-0">
-            <MapPin size={13} className="text-[#00754A] shrink-0" />
-            <span className="font-bold text-[#1E3932] truncate max-w-[180px] xs:max-w-xs sm:max-w-md">{activeStoreLabel}</span>
+            <MapPin size={13} className="text-[var(--accent-blue)] shrink-0" />
+            <span className="font-semibold text-[var(--ink)] truncate max-w-[180px] xs:max-w-xs sm:max-w-md">{activeStoreLabel}</span>
             {!isViewingAll && activeStore?.address && (
-              <span className="hidden sm:inline text-[#6b7280] truncate">({activeStore.address})</span>
+              <span className="hidden sm:inline text-[var(--ink-muted)] truncate">({activeStore.address})</span>
             )}
           </div>
-          <div className="text-[11px] font-semibold text-[#6b7280] shrink-0">
+          <div className="font-mono tabular-nums text-[11px] font-medium text-[var(--ink-muted)] shrink-0">
             {currentTab === 'archived'
               ? `${filteredArchivedOrders.length} ${filteredArchivedOrders.length === 1 ? 'Archived Order' : 'Archived Orders'}`
               : `${filteredOrders.length} ${filteredOrders.length === 1 ? 'Order' : 'Orders'}`}
@@ -374,15 +378,18 @@ export default function App() {
         ) : (
           <div className="space-y-3">
             {filteredOrders.length === 0 ? (
-              <div className="bg-white rounded-3xl p-8 sm:p-12 text-center border border-[#e2dfd9] shadow-xs my-4">
-                <div className="w-14 h-14 rounded-full bg-[#f2f0eb] flex items-center justify-center text-[#00754A] mx-auto mb-3">
-                  <PackageOpen size={28} />
+              <div
+                className="bg-[var(--surface-1)] rounded-[var(--r-xl)] p-8 sm:p-12 text-center border border-[var(--hairline)] my-4"
+                style={{ boxShadow: 'var(--edge-light)' }}
+              >
+                <div className="w-14 h-14 rounded-full bg-[var(--surface-2)] border border-[var(--hairline)] flex items-center justify-center text-[var(--ink-muted)] mx-auto mb-3">
+                  <PackageOpen size={26} />
                 </div>
-                <h3 className="text-base font-bold text-[#1E3932]">
+                <h3 className="text-base font-semibold text-[var(--ink)]">
                   No orders in this category.
                 </h3>
                 {searchQuery && (
-                  <p className="text-xs sm:text-sm text-[#5a6265] max-w-sm mx-auto mt-1">
+                  <p className="text-xs sm:text-sm text-[var(--ink-muted)] max-w-sm mx-auto mt-1">
                     No matching customer orders found for &ldquo;{searchQuery}&rdquo;.
                   </p>
                 )}
@@ -408,16 +415,25 @@ export default function App() {
         )}
       </main>
 
-      {/* Starbucks Signature "Frap" Floating Circular Order CTA */}
+      {/* Desktop/Tablet Floating Primary CTA */}
       <button
         type="button"
-        className="cursor-pointer fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom,0px))] right-4 sm:right-6 w-14 h-14 rounded-full bg-[#00754A] hover:bg-[#006241] text-white shadow-xl shadow-[#00754A]/35 flex items-center justify-center z-40 transition-all duration-150 active:scale-95 min-h-[56px] min-w-[56px]"
+        className="hidden sm:flex cursor-pointer fixed bottom-6 right-6 w-14 h-14 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--on-primary)] shadow-[var(--shadow-float)] items-center justify-center z-40 transition-all duration-150 active:scale-95 min-h-[56px] min-w-[56px]"
         onClick={() => setIsNewOrderOpen(true)}
         aria-label="Create New Order"
         title="Quick Order Intake (+)"
       >
         <Plus size={24} strokeWidth={2.5} />
       </button>
+
+      {/* Mobile Thumb-Reachable Bottom Dock */}
+      <BottomDock
+        currentTab={currentTab}
+        onSelectTab={setCurrentTab}
+        onOpenNewOrder={() => setIsNewOrderOpen(true)}
+        isManager={isManager}
+        counts={tabCounts}
+      />
 
       {/* Modals */}
       {isNewOrderOpen && (

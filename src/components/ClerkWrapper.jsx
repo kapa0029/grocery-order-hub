@@ -7,6 +7,7 @@ export function ClerkWrapper({
   currentUser,
   onClerkUserLoaded,
   onRegisterSignOut,
+  onRegisterGetToken,
   onClerkSessionTerminated,
   onRegisterDeleteAccount
 }) {
@@ -20,6 +21,7 @@ export function ClerkWrapper({
         currentUser={currentUser}
         onUserLoaded={onClerkUserLoaded}
         onRegisterSignOut={onRegisterSignOut}
+        onRegisterGetToken={onRegisterGetToken}
         onSessionTerminated={onClerkSessionTerminated}
         onRegisterDeleteAccount={onRegisterDeleteAccount}
       >
@@ -29,11 +31,24 @@ export function ClerkWrapper({
   );
 }
 
-function ClerkSync({ children, currentUser, onUserLoaded, onRegisterSignOut, onSessionTerminated, onRegisterDeleteAccount }) {
+function ClerkSync({ children, currentUser, onUserLoaded, onRegisterSignOut, onRegisterGetToken, onSessionTerminated, onRegisterDeleteAccount }) {
   const { isLoaded, isSignedIn, user } = useUser();
   const clerk = useClerk();
   const lastSyncedUserRef = useRef(null);
   const wasSignedInRef = useRef(false);
+
+  // Register token getter with Clerk
+  useEffect(() => {
+    if (onRegisterGetToken && clerk) {
+      onRegisterGetToken(async () => {
+        try {
+          return clerk.session ? await clerk.session.getToken() : null;
+        } catch {
+          return null;
+        }
+      });
+    }
+  }, [onRegisterGetToken, clerk]);
 
   // Register sign-out trigger with Clerk
   useEffect(() => {
@@ -79,7 +94,11 @@ function ClerkSync({ children, currentUser, onUserLoaded, onRegisterSignOut, onS
       if (email && (!currentUser || lastSyncedUserRef.current?.syncKey !== syncKey)) {
         lastSyncedUserRef.current = { syncKey, email, id: user.id };
         if (onUserLoaded) {
-          onUserLoaded(email, name);
+          Promise.resolve(clerk?.session?.getToken?.())
+            .catch(() => null)
+            .then((clerkToken) => {
+              onUserLoaded(email, name, clerkToken || null);
+            });
         }
       }
     } else {

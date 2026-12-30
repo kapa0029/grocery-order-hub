@@ -1,5 +1,15 @@
+const { getAuth } = require('@clerk/express');
 const memberModel = require('../models/memberModel');
 const { verifySessionToken } = require('../services/authService');
+
+function getSafeClerkAuth(req) {
+  try {
+    const auth = getAuth(req);
+    return auth && auth.userId ? auth : null;
+  } catch {
+    return null;
+  }
+}
 
 function authenticateUser(req, res, next) {
   let token = null;
@@ -21,12 +31,14 @@ function authenticateUser(req, res, next) {
   }
 
   // 2. Verified Clerk session from @clerk/express
-  if (!member && req.auth && req.auth.userId) {
-    const all = memberModel.findAll();
-    member = all.find((m) => m.clerkUserId === req.auth.userId);
+  if (!member) {
+    const clerkAuth = getSafeClerkAuth(req);
+    if (clerkAuth && clerkAuth.userId) {
+      member = memberModel.findByClerkUserId(clerkAuth.userId);
+    }
   }
 
-  if (!member || member.status !== 'active') {
+  if (!member || member.status !== 'active' || member.emailVerified === 0) {
     return res.status(401).json({ error: 'Authentication required. Please sign in.' });
   }
 
@@ -42,6 +54,7 @@ function requireManager(req, res, next) {
 }
 
 module.exports = {
+  getSafeClerkAuth,
   authenticateUser,
   requireManager
 };

@@ -17,21 +17,23 @@ const statsController = {
 
     const userStoreIds = parseStoreIds(req.user.storeId);
     let scopedStoreId = null;
+    let scopedStoreIds = null;
 
     if (storeId && storeId !== 'all') {
       if (!userHasStoreAccess(req.user, storeId)) {
         return res.status(403).json({ error: 'Access denied: You do not have permission for this store location.' });
       }
       scopedStoreId = storeId;
-    } else if (!userStoreIds.includes('all') && userStoreIds.length === 1) {
-      scopedStoreId = userStoreIds[0];
+    } else if (!userStoreIds.includes('all')) {
+      scopedStoreIds = userStoreIds;
     }
 
     const stats = statsModel.getCounts({
       today,
       tomorrow,
       workplaceId,
-      storeId: scopedStoreId
+      storeId: scopedStoreId,
+      storeIds: scopedStoreIds
     });
 
     res.json(stats);

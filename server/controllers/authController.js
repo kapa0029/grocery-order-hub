@@ -1,7 +1,9 @@
+const { createClerkClient } = require('@clerk/express');
 const memberModel = require('../models/memberModel');
 const storeModel = require('../models/storeModel');
 const workplaceModel = require('../models/workplaceModel');
 const emailService = require('../services/emailService');
+const { getSafeClerkAuth } = require('../middleware/authMiddleware');
 const {
   DUMMY_HASH,
   hashPassword,
@@ -11,15 +13,64 @@ const {
   checkRateLimit,
   recordFailedAttempt,
   resetFailedAttempts,
+  consumeRateLimit,
   sanitizeUser,
-  sanitizeMember
+  sanitizeMember,
+  sanitizeStore
 } = require('../services/authService');
 const { broadcast } = require('../services/websocketService');
 
-async function deleteClerkUserByEmail(email) {
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+async function getVerifiedClerkUser(req) {
   const secret = process.env.CLERK_SECRET_KEY;
-  if (!secret || !email) return;
+  if (!secret) return null;
+
+  const clerkAuth = getSafeClerkAuth(req);
+  if (!clerkAuth || !clerkAuth.userId) return null;
+
   try {
+    const clerkClient = createClerkClient({ secretKey: secret });
+    const clerkUser = await clerkClient.users.getUser(clerkAuth.userId);
+    if (!clerkUser) return null;
+
+    const emailEntries = Array.isArray(clerkUser.emailAddresses) ? clerkUser.emailAddresses : [];
+    const verifiedEntries = emailEntries.filter((ea) => ea.verification?.status === 'verified');
+    const verifiedEmails = verifiedEntries.map((ea) => ea.emailAddress.trim().toLowerCase());
+
+    const primaryEntry =
+      verifiedEntries.find((ea) => ea.id === clerkUser.primaryEmailAddressId) ||
+      verifiedEntries[0] ||
+      null;
+
+    const fullName = [clerkUser.firstName, clerkUser.lastName].filter(Boolean).join(' ').trim() ||
+      clerkUser.username ||
+      '';
+
+    return {
+      userId: clerkUser.id,
+      primaryEmail: primaryEntry ? primaryEntry.emailAddress.trim().toLowerCase() : '',
+      verifiedEmails,
+      fullName
+    };
+  } catch (err) {
+    console.warn('Clerk backend user lookup error:', err.message || err);
+    return null;
+  }
+}
+
+async function deleteClerkUser(clerkUserId, email) {
+  const secret = process.env.CLERK_SECRET_KEY;
+  if (!secret) return;
+  try {
+    if (clerkUserId) {
+      const delRes = await fetch(`https://api.clerk.com/v1/users/${encodeURIComponent(clerkUserId)}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${secret}` }
+      });
+      if (delRes.ok) return;
+    }
+    if (!email) return;
     const listRes = await fetch(`https://api.clerk.com/v1/users?email_address=${encodeURIComponent(email)}`, {
       headers: { Authorization: `Bearer ${secret}` }
     });
@@ -27,7 +78,7 @@ async function deleteClerkUserByEmail(email) {
     const users = await listRes.json();
     if (Array.isArray(users) && users.length > 0) {
       for (const u of users) {
-        await fetch(`https://api.clerk.com/v1/users/${u.id}`, {
+        await fetch(`https://api.clerk.com/v1/users/${encodeURIComponent(u.id)}`, {
           method: 'DELETE',
           headers: { Authorization: `Bearer ${secret}` }
         });
@@ -39,7 +90,15 @@ async function deleteClerkUserByEmail(email) {
 }
 
 const authController = {
-  register(req, res) {
+  async register(req, res) {
+    const clientIp = req.ip || 'unknown';
+    const ipLimit = consumeRateLimit(`register:${clientIp}`, 10, 15 * 60 * 1000);
+    if (ipLimit.limited) {
+      return res.status(429).json({
+        error: `Too many registration attempts. Please wait ${ipLimit.remainingSec} seconds before trying again.`
+      });
+    }
+
     const {
       email,
       password,
@@ -49,20 +108,34 @@ const authController = {
       initialStoreCode = '',
       initialStoreAddress = '',
       initialStorePhone = ''
-    } = req.body;
+    } = req.body || {};
 
     if (!email || !password || !name) {
       return res.status(400).json({ error: 'Name, email, and password are required' });
     }
 
-    if (password.length < 15) {
-      return res.status(400).json({ error: 'Password must be at least 15 characters long' });
+    const cleanEmail = String(email).trim().toLowerCase();
+    const cleanName = String(name).trim();
+    if (!EMAIL_REGEX.test(cleanEmail) || cleanEmail.length > 254) {
+      return res.status(400).json({ error: 'Please enter a valid email address' });
+    }
+    if (cleanName.length < 2 || cleanName.length > 100) {
+      return res.status(400).json({ error: 'Name must be between 2 and 100 characters' });
+    }
+    if (typeof password !== 'string' || password.length < 15 || password.length > 256) {
+      return res.status(400).json({ error: 'Password must be between 15 and 256 characters long' });
     }
 
-    const cleanEmail = email.trim().toLowerCase();
     const existing = memberModel.findByEmail(cleanEmail);
     if (existing) {
       return res.status(409).json({ error: 'An account with this email already exists. Please sign in.' });
+    }
+
+    // Bind Clerk user ID only if a verified Clerk session matches this email
+    let verifiedClerkUserId = '';
+    const clerkUser = await getVerifiedClerkUser(req);
+    if (clerkUser && clerkUser.verifiedEmails.includes(cleanEmail)) {
+      verifiedClerkUserId = clerkUser.userId;
     }
 
     const now = new Date().toISOString();
@@ -72,39 +145,37 @@ const authController = {
     // 1. Create isolated Workplace for this new self-registered manager
     const workplace = {
       id: workplaceId,
-      name: (workplaceName || `${name.trim()}'s Workplace`).trim(),
+      name: (String(workplaceName || '').trim() || `${cleanName}'s Workplace`).substring(0, 100),
       createdBy: memberId,
       createdAt: now
     };
     workplaceModel.create(workplace);
 
     // 2. Create initial Store Location scoped to this workplace
-    let assignedStoreId = 'all';
-    const storeName = initialStoreName.trim() || 'Main Location';
-    const storeCode = (initialStoreCode.trim() || storeName.substring(0, 4)).toUpperCase();
+    const storeName = (String(initialStoreName || '').trim() || 'Main Location').substring(0, 100);
+    const storeCode = (String(initialStoreCode || '').trim() || storeName.substring(0, 4)).toUpperCase().substring(0, 12);
     const storeId = generateId('store');
     const store = {
       id: storeId,
       workplaceId,
       name: storeName,
       locationCode: storeCode,
-      address: (initialStoreAddress || '').trim(),
-      phone: (initialStorePhone || '').trim(),
+      address: String(initialStoreAddress || '').trim().substring(0, 200),
+      phone: String(initialStorePhone || '').trim().substring(0, 30),
       createdBy: memberId,
       createdAt: now
     };
     storeModel.create(store);
-    assignedStoreId = storeId;
-    broadcast('STORE_CREATED', store, workplaceId);
+    broadcast('STORE_CREATED', sanitizeStore(store), workplaceId);
 
     // 3. Create Manager Member scoped to this workplace
     const passwordHash = hashPassword(password);
     const newMember = {
       id: memberId,
       workplaceId,
-      clerkUserId: '',
+      clerkUserId: verifiedClerkUserId,
       email: cleanEmail,
-      name: name.trim(),
+      name: cleanName,
       role: 'manager',
       storeId: 'all',
       status: 'active',
@@ -131,16 +202,23 @@ const authController = {
   },
 
   async login(req, res) {
-    const { email, password } = req.body;
-    if (!email || !password) {
+    const { email, password } = req.body || {};
+    if (!email || !password || typeof password !== 'string') {
       return res.status(400).json({ error: 'Email and password are required' });
     }
 
-    const cleanEmail = email.trim().toLowerCase();
-    const clientIp = req.ip || req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown';
+    const cleanEmail = String(email).trim().toLowerCase();
+    const clientIp = req.ip || 'unknown';
     const rateLimitKey = `${clientIp}:${cleanEmail}`;
 
-    // 1. Brute-force rate limiting check
+    // 1. Per-IP spray protection & per-account brute-force rate limiting
+    const ipLimit = consumeRateLimit(`login-ip:${clientIp}`, 30, 15 * 60 * 1000);
+    if (ipLimit.limited) {
+      return res.status(429).json({
+        error: `Too many login attempts from this network. Please wait ${ipLimit.remainingSec} seconds before trying again.`
+      });
+    }
+
     const { limited, remainingSec } = checkRateLimit(rateLimitKey);
     if (limited) {
       return res.status(429).json({
@@ -149,33 +227,25 @@ const authController = {
     }
 
     const member = memberModel.findByEmail(cleanEmail);
-    if (!member) {
-      // 2. Timing attack mitigation
+    if (!member || !member.passwordHash) {
+      // Timing attack mitigation + uniform error to prevent email enumeration
       verifyPassword(password, DUMMY_HASH);
       recordFailedAttempt(rateLimitKey);
-      return res.status(401).json({ error: 'No account found with this email' });
-    }
-
-    // 3. Status check: ensure deactivated staff cannot log in
-    if (member.status && member.status !== 'active') {
-      return res.status(403).json({ error: 'This account has been deactivated. Please contact your manager.' });
-    }
-
-    // 4. Require explicit password hash
-    if (!member.passwordHash) {
-      recordFailedAttempt(rateLimitKey);
-      return res.status(401).json({
-        error: 'No local password set for this account. Please sign in with Clerk or reset your password.'
-      });
+      return res.status(401).json({ error: 'Invalid email or password.' });
     }
 
     const isValid = verifyPassword(password, member.passwordHash);
     if (!isValid) {
       recordFailedAttempt(rateLimitKey);
-      return res.status(401).json({ error: 'Incorrect password. Please try again.' });
+      return res.status(401).json({ error: 'Invalid email or password.' });
     }
 
-    // 4b. Email verification check for team members onboarded by a manager
+    // Check deactivation only after password verification
+    if (member.status && member.status !== 'active') {
+      return res.status(403).json({ error: 'This account has been deactivated. Please contact your manager.' });
+    }
+
+    // Email verification check for team members onboarded by a manager
     if (member.emailVerified === 0) {
       resetFailedAttempts(rateLimitKey);
       await emailService.sendVerificationCode(member.email, member.name);
@@ -204,48 +274,76 @@ const authController = {
     });
   },
 
-  clerkResetPassword(req, res) {
-    const { email, newPassword } = req.body;
-    if (!email || !newPassword) {
-      return res.status(400).json({ error: 'Email and new password are required' });
+  async clerkResetPassword(req, res) {
+    const clerkUser = await getVerifiedClerkUser(req);
+    if (!clerkUser || !clerkUser.primaryEmail) {
+      return res.status(401).json({ error: 'Verified Clerk session is required to synchronize password.' });
     }
 
-    if (newPassword.length < 15) {
-      return res.status(400).json({ error: 'New password must be at least 15 characters long' });
+    const { email, newPassword } = req.body || {};
+    if (!newPassword || typeof newPassword !== 'string') {
+      return res.status(400).json({ error: 'New password is required' });
     }
 
-    const cleanEmail = email.trim().toLowerCase();
-    const member = memberModel.findByEmail(cleanEmail);
+    if (newPassword.length < 15 || newPassword.length > 256) {
+      return res.status(400).json({ error: 'New password must be between 15 and 256 characters long' });
+    }
+
+    const requestedEmail = email ? String(email).trim().toLowerCase() : clerkUser.primaryEmail;
+    if (!clerkUser.verifiedEmails.includes(requestedEmail)) {
+      return res.status(403).json({ error: 'Email does not match the verified Clerk account.' });
+    }
+
+    const member = memberModel.findByClerkUserId(clerkUser.userId) || memberModel.findByEmail(requestedEmail);
     if (member) {
+      if (member.status && member.status !== 'active') {
+        return res.status(403).json({ error: 'This account has been deactivated. Please contact your manager.' });
+      }
       const passwordHash = hashPassword(newPassword);
       memberModel.updatePassword(member.id, passwordHash);
+      if (!member.clerkUserId) {
+        memberModel.setClerkUserId(member.id, clerkUser.userId);
+      }
       return res.json({ success: true, message: 'Password synchronized with workplace database.' });
     }
 
     return res.json({ success: true, message: 'Password reset verified via Clerk.' });
   },
 
-  memberLookup(req, res) {
-    const { email, name, role } = req.body;
-    if (!email) {
-      return res.status(400).json({ error: 'Email required' });
+  async memberLookup(req, res) {
+    const clerkUser = await getVerifiedClerkUser(req);
+    if (!clerkUser || !clerkUser.primaryEmail) {
+      return res.status(401).json({ error: 'Verified Clerk session required.' });
     }
 
-    const cleanEmail = email.trim().toLowerCase();
-    let member = memberModel.findByEmail(cleanEmail);
+    const { email, name } = req.body || {};
+    const requestedEmail = email ? String(email).trim().toLowerCase() : '';
+    const cleanEmail = requestedEmail && clerkUser.verifiedEmails.includes(requestedEmail)
+      ? requestedEmail
+      : clerkUser.primaryEmail;
+
+    let member = memberModel.findByClerkUserId(clerkUser.userId) || memberModel.findByEmail(cleanEmail);
 
     // CASE 1: Member already exists (either previously registered or invited by a manager)
     if (member) {
-      if (member.status !== 'active') {
-        member.status = 'active';
-        memberModel.update(member);
+      if (member.status && member.status !== 'active') {
+        return res.status(403).json({
+          error: 'This account has been deactivated. Please contact your manager.'
+        });
       }
-      // Since Clerk authenticates with verified email, mark verified
+
+      if (!member.clerkUserId) {
+        memberModel.setClerkUserId(member.id, clerkUser.userId);
+        member.clerkUserId = clerkUser.userId;
+      }
+
+      // Since Clerk authenticated a verified email, mark verified
       if (member.emailVerified === 0) {
         memberModel.setEmailVerified(member.id, 1);
         member.emailVerified = 1;
         broadcast('STAFF_UPDATED', sanitizeMember(member), member.workplaceId);
       }
+
       const workplace = workplaceModel.findById(member.workplaceId);
       const token = createSessionToken({
         userId: member.id,
@@ -262,13 +360,11 @@ const authController = {
       });
     }
 
-    // CASE 2: New user signing up on their own
-    // As per requirement: Every new user that signs up on their own is a manager,
-    // with their own isolated workplace & store, unable to see other managers/users.
+    // CASE 2: New user signing up on their own gets their own isolated workplace & store as manager
     const now = new Date().toISOString();
     const memberId = generateId('mem');
     const workplaceId = generateId('wp');
-    const memberName = (name || cleanEmail.split('@')[0]).trim();
+    const memberName = (String(name || '').trim() || clerkUser.fullName || cleanEmail.split('@')[0]).substring(0, 100);
 
     // Create isolated workplace
     const workplace = {
@@ -292,13 +388,13 @@ const authController = {
       createdAt: now
     };
     storeModel.create(defaultStore);
-    broadcast('STORE_CREATED', defaultStore, workplaceId);
+    broadcast('STORE_CREATED', sanitizeStore(defaultStore), workplaceId);
 
     // Create member as manager in their own workplace
     const newMember = {
       id: memberId,
       workplaceId,
-      clerkUserId: '',
+      clerkUserId: clerkUser.userId,
       email: cleanEmail,
       name: memberName,
       role: 'manager',
@@ -329,23 +425,15 @@ const authController = {
   },
 
   async deleteAccount(req, res) {
-    const { email } = req.body || {};
-    const queryEmail = req.query.email;
-    const headerEmail = req.headers['x-user-email'];
-    const targetEmail = (email || queryEmail || headerEmail || '').trim().toLowerCase();
-
-    if (!targetEmail) {
-      return res.status(400).json({ error: 'Email is required to delete account' });
-    }
-
-    const member = memberModel.findByEmail(targetEmail);
+    // Strictly delete ONLY the authenticated caller's own account
+    const member = req.user;
     if (!member) {
-      return res.json({ success: true, message: 'Account already removed or does not exist' });
+      return res.status(401).json({ error: 'Authentication required.' });
     }
 
     // Safety rule: check managers within the SAME workplace
     const workplaceMembers = memberModel.findByWorkplace(member.workplaceId);
-    const workplaceManagers = workplaceMembers.filter((m) => m.role === 'manager');
+    const workplaceManagers = workplaceMembers.filter((m) => m.role === 'manager' && m.status === 'active');
     if (member.role === 'manager' && workplaceManagers.length <= 1 && workplaceMembers.length > 1) {
       return res.status(400).json({
         error: 'Cannot delete the only manager while other staff members exist in your workplace. Please promote another team member to manager first.'
@@ -353,34 +441,51 @@ const authController = {
     }
 
     // Permanently remove from database
-    memberModel.deleteByEmail(targetEmail);
+    memberModel.deleteByIdAndWorkplace(member.id, member.workplaceId);
 
     // Permanently remove from Clerk cloud via Admin API
-    await deleteClerkUserByEmail(targetEmail);
+    await deleteClerkUser(member.clerkUserId, member.email);
 
     // Broadcast instant session termination to all open tabs of this workplace
-    broadcast('MEMBER_DELETED', { id: member.id, email: targetEmail }, member.workplaceId);
-    broadcast('STAFF_REMOVED', { id: member.id, email: targetEmail }, member.workplaceId);
+    broadcast('MEMBER_DELETED', { id: member.id, email: member.email }, member.workplaceId);
+    broadcast('STAFF_REMOVED', { id: member.id, email: member.email }, member.workplaceId);
 
     return res.json({
       success: true,
-      deletedEmail: targetEmail,
+      deletedEmail: member.email,
       message: 'Account permanently removed from workplace database'
     });
   },
 
   async verifyEmail(req, res) {
-    const { email, code, clerkUserId } = req.body || {};
-    if (!email || !code) {
-      return res.status(400).json({ error: 'Email and verification code are required' });
+    const { email, code } = req.body || {};
+    if (!email) {
+      return res.status(400).json({ error: 'Email is required' });
     }
 
-    const cleanEmail = email.trim().toLowerCase();
-    const cleanCode = String(code).trim();
+    const cleanEmail = String(email).trim().toLowerCase();
+    const cleanCode = code ? String(code).trim() : '';
+    const clientIp = req.ip || 'unknown';
+    const otpRateKey = `verify-otp:${clientIp}:${cleanEmail}`;
+
+    const ipLimit = consumeRateLimit(`verify-otp-ip:${clientIp}`, 20, 15 * 60 * 1000);
+    if (ipLimit.limited) {
+      return res.status(429).json({
+        error: `Too many verification attempts. Please wait ${ipLimit.remainingSec} seconds before trying again.`
+      });
+    }
+
+    const { limited, remainingSec } = checkRateLimit(otpRateKey);
+    if (limited) {
+      return res.status(429).json({
+        error: `Too many failed verification attempts. Please wait ${remainingSec} seconds or request a new code.`
+      });
+    }
 
     const member = memberModel.findByEmail(cleanEmail);
     if (!member) {
-      return res.status(404).json({ error: 'Account not found. Please contact your manager.' });
+      recordFailedAttempt(otpRateKey);
+      return res.status(400).json({ error: 'Invalid verification code or email.' });
     }
 
     if (member.status && member.status !== 'active') {
@@ -389,27 +494,19 @@ const authController = {
 
     let isVerified = false;
 
-    // 1. If verified via Clerk, confirm with Clerk Backend API
-    if (clerkUserId && process.env.CLERK_SECRET_KEY) {
-      try {
-        const { createClerkClient } = require('@clerk/express');
-        const clerkClient = createClerkClient({ secretKey: process.env.CLERK_SECRET_KEY });
-        const clerkUser = await clerkClient.users.getUser(clerkUserId);
-        const hasVerifiedEmail = clerkUser?.emailAddresses?.some(
-          (ea) => ea.emailAddress.toLowerCase() === cleanEmail && ea.verification?.status === 'verified'
-        );
-        if (hasVerifiedEmail) {
-          isVerified = true;
-          memberModel.setClerkUserId(member.id, clerkUserId);
-          member.clerkUserId = clerkUserId;
-        }
-      } catch (clerkErr) {
-        console.warn('Clerk backend verification verification notice:', clerkErr.message || clerkErr);
-      }
+    // 1. Check server-verified Clerk session (never trust an unverified clerkUserId from req.body)
+    const clerkUser = await getVerifiedClerkUser(req);
+    if (clerkUser && clerkUser.verifiedEmails.includes(cleanEmail)) {
+      isVerified = true;
+      memberModel.setClerkUserId(member.id, clerkUser.userId);
+      member.clerkUserId = clerkUser.userId;
     }
 
-    // 2. If not verified via Clerk, check local emailService OTP
+    // 2. Otherwise verify local emailService OTP
     if (!isVerified) {
+      if (!cleanCode) {
+        return res.status(400).json({ error: 'Verification code is required' });
+      }
       const verifyResult = emailService.verifyCode(cleanEmail, cleanCode);
       if (verifyResult.success) {
         isVerified = true;
@@ -417,8 +514,15 @@ const authController = {
     }
 
     if (!isVerified) {
-      return res.status(400).json({ error: 'Invalid verification code. Please check your email and try again.' });
+      recordFailedAttempt(otpRateKey);
+      const afterLimit = checkRateLimit(otpRateKey);
+      if (afterLimit.limited) {
+        emailService.clearCode(cleanEmail);
+      }
+      return res.status(400).json({ error: 'Invalid or expired verification code. Please check your email and try again.' });
     }
+
+    resetFailedAttempts(otpRateKey);
 
     // Mark email as verified in database
     memberModel.setEmailVerified(member.id, 1);
@@ -450,35 +554,39 @@ const authController = {
       return res.status(400).json({ error: 'Email is required' });
     }
 
-    const cleanEmail = email.trim().toLowerCase();
+    const cleanEmail = String(email).trim().toLowerCase();
+    const clientIp = req.ip || 'unknown';
+
+    const ipLimit = consumeRateLimit(`resend-otp-ip:${clientIp}`, 10, 5 * 60 * 1000);
+    if (ipLimit.limited) {
+      return res.status(429).json({
+        error: `Too many verification requests. Please wait ${ipLimit.remainingSec} seconds before trying again.`
+      });
+    }
+
+    const emailLimit = consumeRateLimit(`resend-otp:${clientIp}:${cleanEmail}`, 3, 5 * 60 * 1000);
+    if (emailLimit.limited) {
+      return res.status(429).json({
+        error: `Please wait ${emailLimit.remainingSec} seconds before requesting another verification code.`
+      });
+    }
+
     const member = memberModel.findByEmail(cleanEmail);
-    if (!member) {
-      return res.status(404).json({ error: 'Account not found with this email' });
+    if (member && member.status === 'active' && member.emailVerified === 0) {
+      await emailService.sendVerificationCode(member.email, member.name);
     }
 
-    if (member.emailVerified === 1) {
-      return res.status(400).json({ error: 'This email is already verified. Please sign in.' });
-    }
-
-    await emailService.sendVerificationCode(member.email, member.name);
-
+    // Uniform response to avoid account/verification enumeration
     res.json({
       success: true,
-      message: `A fresh 6-digit verification code was sent to ${member.email}.`,
-      email: member.email
+      message: `If an unverified account exists for ${cleanEmail}, a fresh 6-digit verification code has been sent.`,
+      email: cleanEmail
     });
   },
 
   verifySession(req, res) {
-    const { email } = req.body || {};
-    if (!email) {
-      return res.status(400).json({ active: false, error: 'Email required' });
-    }
-    const cleanEmail = email.trim().toLowerCase();
-    const member = memberModel.findByEmail(cleanEmail);
-    if (!member || member.status !== 'active' || member.emailVerified === 0) {
-      return res.status(401).json({ active: false, error: 'Account does not exist, is inactive, or requires verification' });
-    }
+    // Strictly returns session status for the authenticated req.user
+    const member = req.user;
     const workplace = workplaceModel.findById(member.workplaceId);
     return res.json({
       active: true,

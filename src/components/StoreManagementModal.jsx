@@ -68,7 +68,7 @@ function StoreLocationSelector({
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between gap-2 flex-wrap mb-0.5">
-        <label className="block text-xs font-bold text-[#374151]">
+        <label className="block text-xs font-bold text-[var(--ink)]">
           {label} *
         </label>
         <button
@@ -76,8 +76,8 @@ function StoreLocationSelector({
           onClick={handleToggleAll}
           className={`cursor-pointer text-[11px] font-bold px-2.5 py-1 rounded-full transition-all min-h-[32px] flex items-center gap-1 active:scale-[0.97] ${
             isAll
-              ? 'bg-[#00754A] text-white shadow-xs'
-              : 'bg-[#edebe5] text-[#1E3932] hover:bg-[#d4e9e2] hover:text-[#006241]'
+              ? 'bg-[var(--primary)] text-[var(--on-primary)] shadow-xs'
+              : 'bg-[var(--surface-3)] text-[var(--ink)] hover:bg-[var(--semantic-success-bg)] hover:text-[var(--semantic-success)]'
           }`}
           title={isAll ? 'Switch to specific locations' : 'Grant global access to all store locations'}
         >
@@ -87,9 +87,9 @@ function StoreLocationSelector({
       </div>
 
       {isAll ? (
-        <div className="p-3 rounded-xl bg-[#eaf4ef]/80 border border-[#c1e0d3] text-xs text-[#006241] flex items-center justify-between gap-2">
+        <div className="p-3 rounded-xl bg-[var(--semantic-success-bg)] border border-[var(--semantic-success)]/30 text-xs text-[var(--semantic-success)] flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <Building2 size={16} className="text-[#00754A] shrink-0" />
+            <Building2 size={16} className="text-[var(--accent-blue)] shrink-0" />
             <span className="font-semibold text-[11px] truncate">
               Global Access: Full access across all {stores.length} store location{stores.length === 1 ? '' : 's'}
             </span>
@@ -97,22 +97,22 @@ function StoreLocationSelector({
           <button
             type="button"
             onClick={handleToggleAll}
-            className="cursor-pointer text-[11px] font-bold text-[#00754A] hover:underline shrink-0 min-h-[32px] flex items-center"
+            className="cursor-pointer text-[11px] font-bold text-[var(--accent-blue)] hover:underline shrink-0 min-h-[32px] flex items-center"
           >
             Restrict to specific location(s)
           </button>
         </div>
       ) : (
-        <div className="border border-[#d1d5db] rounded-xl bg-[#f9f9f9] p-2 space-y-1.5">
-          <div className="flex items-center justify-between px-1 text-[11px] text-[#6b7280]">
+        <div className="border border-[var(--hairline)] rounded-xl bg-[var(--surface-2)] p-2 space-y-1.5">
+          <div className="flex items-center justify-between px-1 text-[11px] text-[var(--ink-muted)]">
             <span>Select one or more locations:</span>
-            <span className="font-bold text-[#00754A]">
+            <span className="font-bold text-[var(--accent-blue)]">
               {selectedStoreIds.length} location{selectedStoreIds.length === 1 ? '' : 's'} selected
             </span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto touch-scroll pr-0.5">
             {stores.length === 0 ? (
-              <p className="text-xs text-[#6b7280] p-2 col-span-2">No store locations available</p>
+              <p className="text-xs text-[var(--ink-muted)] p-2 col-span-2">No store locations available</p>
             ) : (
               stores.map((s) => {
                 const isChecked = selectedStoreIds.includes(s.id);
@@ -123,8 +123,8 @@ function StoreLocationSelector({
                     onClick={() => handleToggleStore(s.id)}
                     className={`cursor-pointer text-left p-2.5 rounded-xl border transition-all flex items-center justify-between gap-2 min-h-[44px] active:scale-[0.98] ${
                       isChecked
-                        ? 'bg-white border-[#00754A] shadow-xs ring-1 ring-[#00754A]/20'
-                        : 'bg-white/60 border-[#e5e7eb] hover:border-[#d1d5db] hover:bg-white text-[#4b5563]'
+                        ? 'bg-[var(--surface-1)] border-[var(--accent-blue)] shadow-xs ring-1 ring-[var(--accent-blue-ring)]'
+                        : 'bg-[var(--surface-2)]/70 border-[var(--hairline)] hover:border-[var(--hairline)] hover:bg-[var(--surface-1)] text-[var(--ink-muted)]'
                     }`}
                   >
                     <div className="min-w-0 flex-1">
@@ -132,18 +132,18 @@ function StoreLocationSelector({
                         <span
                           className={`font-mono text-[10px] font-bold px-1.5 py-0.5 rounded ${
                             isChecked
-                              ? 'bg-[#d4e9e2] text-[#006241]'
-                              : 'bg-[#f2f0eb] text-[#6b7280]'
+                              ? 'bg-[var(--semantic-success-bg)] text-[var(--semantic-success)]'
+                              : 'bg-[var(--canvas)] text-[var(--ink-muted)]'
                           }`}
                         >
                           {s.locationCode}
                         </span>
-                        <span className="text-xs font-bold text-[#1E3932] truncate">
+                        <span className="text-xs font-bold text-[var(--ink)] truncate">
                           {s.name}
                         </span>
                       </div>
                       {s.address && (
-                        <span className="text-[10px] text-[#6b7280] truncate block mt-0.5">
+                        <span className="text-[10px] text-[var(--ink-muted)] truncate block mt-0.5">
                           {s.address}
                         </span>
                       )}
@@ -151,8 +151,8 @@ function StoreLocationSelector({
                     <div
                       className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 border transition-all ${
                         isChecked
-                          ? 'bg-[#00754A] border-[#00754A] text-white'
-                          : 'border-[#d1d5db] bg-white'
+                          ? 'bg-[var(--accent-blue)] border-[var(--accent-blue)] text-white'
+                          : 'border-[var(--hairline)] bg-[var(--surface-1)]'
                       }`}
                     >
                       {isChecked && <Check size={12} strokeWidth={3} />}
@@ -222,9 +222,7 @@ export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
 
   const getAuthHeaders = () => ({
     'Content-Type': 'application/json',
-    'Authorization': `Bearer ${currentUser?.token || ''}`,
-    'x-user-id': currentUser?.id || '',
-    'x-user-email': currentUser?.email || ''
+    'Authorization': `Bearer ${currentUser?.token || ''}`
   });
 
   const handleCreateStore = async (e) => {
@@ -535,27 +533,27 @@ export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-xs animate-fade-in"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#141a16]/45 backdrop-blur-xs animate-fade-in"
       onClick={onClose}
     >
       <div
-        className="w-full sm:max-w-2xl bg-[#f2f0eb] rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[92dvh] sm:max-h-[88vh] flex flex-col overflow-hidden animate-slide-up sm:animate-scale-up border border-[#e2dfd9]"
+        className="w-full sm:max-w-2xl bg-[var(--canvas)] rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[92dvh] sm:max-h-[88vh] flex flex-col overflow-hidden animate-slide-up sm:animate-scale-up border border-[var(--hairline)]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Mobile Grab Handle Pill */}
         <div className="w-12 h-1.5 bg-[#d1d5db] rounded-full mx-auto my-2 sm:hidden shrink-0" />
 
         {/* Sticky Header */}
-        <div className="sticky top-0 z-20 bg-[#1E3932] text-white px-4 sm:px-5 py-3 sm:py-4 border-b border-[#2b5148] flex items-center justify-between shrink-0">
+        <div className="sticky top-0 z-20 bg-[var(--surface-1)] text-[var(--ink)] px-4 sm:px-5 py-3 sm:py-4 border-b border-[var(--hairline)] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#00754A] flex items-center justify-center text-white shrink-0">
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[var(--accent-blue)] flex items-center justify-center text-white shrink-0">
               <Building2 size={17} />
             </div>
             <div className="min-w-0">
               <h2 className="text-sm xs:text-base sm:text-lg font-bold tracking-tight text-white leading-tight truncate">
                 Store Locations & Staff Management
               </h2>
-              <p className="text-[11px] xs:text-xs text-[#d4e9e2]/80 truncate">
+              <p className="text-[11px] xs:text-xs text-[var(--ink-muted)] truncate">
                 Configure your locations and onboard team members
               </p>
             </div>
@@ -563,7 +561,7 @@ export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
           <button
             type="button"
             onClick={onClose}
-            className="cursor-pointer w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-all min-h-[44px] min-w-[44px] shrink-0"
+            className="cursor-pointer w-9 h-9 rounded-full bg-[var(--surface-2)] hover:bg-[var(--surface-3)] text-white flex items-center justify-center transition-all min-h-[44px] min-w-[44px] shrink-0"
             aria-label="Close"
           >
             <X size={18} />
@@ -571,14 +569,14 @@ export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
         </div>
 
         {/* Tab Navigation */}
-        <div className="bg-white border-b border-[#e2dfd9] px-3 sm:px-5 py-2 flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0 touch-scroll">
+        <div className="bg-[var(--surface-1)] border-b border-[var(--hairline)] px-3 sm:px-5 py-2 flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0 touch-scroll">
           <button
             type="button"
             onClick={() => setActiveTab('stores')}
             className={`cursor-pointer px-3.5 sm:px-4 py-2 rounded-full text-xs font-bold transition-all min-h-[44px] flex items-center gap-1.5 shrink-0 ${
               activeTab === 'stores'
-                ? 'bg-[#00754A] text-white shadow-xs'
-                : 'text-[#4b5563] hover:bg-[#f2f0eb]'
+                ? 'bg-[var(--primary)] text-[var(--on-primary)] shadow-xs'
+                : 'text-[var(--ink-muted)] hover:bg-[var(--canvas)]'
             }`}
           >
             <Store size={14} />
@@ -589,8 +587,8 @@ export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
             onClick={() => setActiveTab('staff')}
             className={`cursor-pointer px-3.5 sm:px-4 py-2 rounded-full text-xs font-bold transition-all min-h-[44px] flex items-center gap-1.5 shrink-0 ${
               activeTab === 'staff'
-                ? 'bg-[#00754A] text-white shadow-xs'
-                : 'text-[#4b5563] hover:bg-[#f2f0eb]'
+                ? 'bg-[var(--primary)] text-[var(--on-primary)] shadow-xs'
+                : 'text-[var(--ink-muted)] hover:bg-[var(--canvas)]'
             }`}
           >
             <Users size={14} />
@@ -603,15 +601,15 @@ export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
           {activeTab === 'stores' && (
             <>
               {/* Add Store Form */}
-              <div className="bg-white rounded-2xl p-4 sm:p-5 border border-[#e2dfd9] shadow-sm">
-                <h3 className="text-sm font-bold text-[#1E3932] mb-3 flex items-center gap-2">
-                  <Plus size={16} className="text-[#00754A]" />
+              <div className="bg-[var(--surface-1)] rounded-2xl p-4 sm:p-5 border border-[var(--hairline)] shadow-sm">
+                <h3 className="text-sm font-bold text-[var(--ink)] mb-3 flex items-center gap-2">
+                  <Plus size={16} className="text-[var(--accent-blue)]" />
                   <span>Add New Store / Fulfillment Location</span>
                 </h3>
                 <form onSubmit={handleCreateStore} className="space-y-3">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-bold text-[#374151] mb-1">
+                      <label className="block text-xs font-bold text-[var(--ink)] mb-1">
                         Location Name *
                       </label>
                       <input
@@ -620,11 +618,11 @@ export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
                         onChange={(e) => setNewStoreName(e.target.value)}
                         placeholder="e.g. Westside Branch or Hub 2"
                         required
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#f9f9f9] border border-[#d1d5db] text-[#111827] text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#00754A] min-h-[44px]"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--surface-2)] border border-[var(--hairline)] text-[var(--ink)] text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[var(--accent-blue-ring)] focus:border-[var(--accent-blue)] min-h-[44px]"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-[#374151] mb-1">
+                      <label className="block text-xs font-bold text-[var(--ink)] mb-1">
                         Location Code *
                       </label>
                       <input
@@ -633,7 +631,7 @@ export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
                         onChange={(e) => setNewStoreCode(e.target.value)}
                         placeholder="e.g. WEST"
                         required
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#f9f9f9] border border-[#d1d5db] text-[#111827] text-base sm:text-sm uppercase font-mono focus:outline-none focus:ring-2 focus:ring-[#00754A] min-h-[44px]"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--surface-2)] border border-[var(--hairline)] text-[var(--ink)] text-base sm:text-sm uppercase font-mono focus:outline-none focus:ring-2 focus:ring-[var(--accent-blue-ring)] focus:border-[var(--accent-blue)] min-h-[44px]"
                       />
                     </div>
                   </div>
@@ -641,8 +639,8 @@ export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <div className="flex items-center mb-1 min-h-[18px]">
-                        <label htmlFor="new-store-address" className="text-xs font-bold text-[#374151] flex items-center gap-1.5 cursor-pointer">
-                          <MapPin size={13} className="text-[#00754A]" />
+                        <label htmlFor="new-store-address" className="text-xs font-bold text-[var(--ink)] flex items-center gap-1.5 cursor-pointer">
+                          <MapPin size={13} className="text-[var(--accent-blue)]" />
                           <span>Physical Address</span>
                         </label>
                       </div>
@@ -652,28 +650,28 @@ export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
                         value={newStoreAddress}
                         onChange={(e) => setNewStoreAddress(e.target.value)}
                         placeholder="e.g. 789 West Street"
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#f9f9f9] border border-[#d1d5db] text-[#111827] text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#00754A] min-h-[44px]"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--surface-2)] border border-[var(--hairline)] text-[var(--ink)] text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[var(--accent-blue-ring)] focus:border-[var(--accent-blue)] min-h-[44px]"
                       />
                     </div>
                     <div>
                       <div className="flex items-center justify-between mb-1 min-h-[18px]">
-                        <label htmlFor="new-store-phone" className="text-xs font-bold text-[#374151] flex items-center gap-1.5 cursor-pointer">
-                          <Phone size={13} className="text-[#00754A]" />
+                        <label htmlFor="new-store-phone" className="text-xs font-bold text-[var(--ink)] flex items-center gap-1.5 cursor-pointer">
+                          <Phone size={13} className="text-[var(--accent-blue)]" />
                           <span>Contact Phone</span>
                         </label>
                         {newStorePhone && (
                           isPhoneComplete(newStorePhone) ? (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#00754A]">
+                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--accent-blue)]">
                               <Check size={12} strokeWidth={2.5} />
                               <span>Ready</span>
                             </span>
                           ) : isPhoneInvalid(newStorePhone) ? (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-600">
+                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--semantic-danger-ink)]">
                               <AlertCircle size={12} strokeWidth={2.5} />
                               <span>Extensions not supported</span>
                             </span>
                           ) : (
-                            <span className="text-[11px] text-[#6b7280] font-medium">
+                            <span className="text-[11px] text-[var(--ink-muted)] font-medium">
                               {newStorePhone.replace(/\D/g, '').length}/10 digits
                             </span>
                           )
@@ -691,10 +689,10 @@ export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
                           onPaste={handlePhonePaste}
                           placeholder="(555) 123-4567"
                           maxLength={25}
-                          className={`w-full px-3.5 py-2.5 pr-10 rounded-xl bg-[#f9f9f9] border text-[#111827] text-base sm:text-sm font-mono tracking-tight focus:outline-none focus:ring-2 min-h-[44px] transition-colors ${
+                          className={`w-full px-3.5 py-2.5 pr-10 rounded-xl bg-[var(--surface-2)] border text-[var(--ink)] text-base sm:text-sm font-mono tracking-tight focus:outline-none focus:ring-2 min-h-[44px] transition-colors ${
                             isPhoneInvalid(newStorePhone)
-                              ? 'border-rose-400 focus:ring-rose-500 focus:border-rose-500'
-                              : 'border-[#d1d5db] focus:ring-[#00754A]'
+                              ? 'border-[var(--semantic-danger)]/50 focus:ring-rose-500 focus:border-rose-500'
+                              : 'border-[var(--hairline)] focus:ring-[var(--accent-blue-ring)] focus:border-[var(--accent-blue)]'
                           }`}
                         />
                         {newStorePhone && (
@@ -702,9 +700,9 @@ export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
                             type="button"
                             onClick={handleClearPhone}
                             aria-label="Clear phone number"
-                            className="absolute right-1 w-9 h-9 min-h-[44px] min-w-[44px] flex items-center justify-center text-[#9ca3af] hover:text-[#374151] active:scale-95 transition-all cursor-pointer rounded-full"
+                            className="absolute right-1 w-9 h-9 min-h-[44px] min-w-[44px] flex items-center justify-center text-[var(--ink-muted)] hover:text-[var(--ink)] active:scale-95 transition-all cursor-pointer rounded-full"
                           >
-                            <span className="w-5 h-5 rounded-full bg-[#e5e7eb] hover:bg-[#d1d5db] flex items-center justify-center text-[#4b5563]">
+                            <span className="w-5 h-5 rounded-full bg-[#e5e7eb] hover:bg-[#d1d5db] flex items-center justify-center text-[var(--ink-muted)]">
                               <X size={12} strokeWidth={2.5} />
                             </span>
                           </button>
@@ -717,7 +715,7 @@ export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
                     <button
                       type="submit"
                       disabled={isCreatingStore}
-                      className="cursor-pointer px-5 py-2.5 rounded-full bg-[#00754A] hover:bg-[#006241] text-white text-xs font-bold tracking-wide shadow-sm transition-all duration-150 active:scale-[0.97] min-h-[44px] flex items-center gap-1.5"
+                      className="cursor-pointer px-5 py-2.5 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--on-primary)] text-xs font-bold tracking-wide shadow-sm transition-all duration-150 active:scale-[0.97] min-h-[44px] flex items-center gap-1.5"
                     >
                       <Plus size={14} />
                       <span>{isCreatingStore ? 'Adding...' : 'Create Location'}</span>
@@ -728,41 +726,41 @@ export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
 
               {/* Stores List */}
               <div className="space-y-3">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-[#6b7280]">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--ink-muted)]">
                   Active Locations ({stores.length})
                 </h4>
 
                 {stores.length === 0 ? (
-                  <div className="bg-white rounded-2xl p-6 text-center border border-[#e2dfd9] text-[#6b7280]">
-                    <Store size={24} className="mx-auto text-[#9ca3af] mb-2" />
+                  <div className="bg-[var(--surface-1)] rounded-2xl p-6 text-center border border-[var(--hairline)] text-[var(--ink-muted)]">
+                    <Store size={24} className="mx-auto text-[var(--ink-muted)] mb-2" />
                     <p className="text-xs font-semibold">No store locations created yet.</p>
-                    <p className="text-[11px] text-[#9ca3af] mt-0.5">Use the form above to add your first store location.</p>
+                    <p className="text-[11px] text-[var(--ink-muted)] mt-0.5">Use the form above to add your first store location.</p>
                   </div>
                 ) : (
                   stores.map((store) => (
                     <div
                       key={store.id}
-                      className="bg-white rounded-2xl p-4 border border-[#e2dfd9] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs"
+                      className="bg-[var(--surface-1)] rounded-2xl p-4 border border-[var(--hairline)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs"
                     >
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-full bg-[#d4e9e2] text-[#006241]">
+                          <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-full bg-[var(--semantic-success-bg)] text-[var(--semantic-success)]">
                             {store.locationCode}
                           </span>
-                          <span className="font-bold text-sm text-[#1E3932]">
+                          <span className="font-bold text-sm text-[var(--ink)]">
                             {store.name}
                           </span>
                         </div>
-                        <div className="flex items-center gap-4 mt-1.5 text-xs text-[#6b7280]">
+                        <div className="flex items-center gap-4 mt-1.5 text-xs text-[var(--ink-muted)]">
                           {store.address && (
                             <span className="flex items-center gap-1">
-                              <MapPin size={12} className="text-[#00754A]" />
+                              <MapPin size={12} className="text-[var(--accent-blue)]" />
                               {store.address}
                             </span>
                           )}
                           {store.phone && (
                             <span className="flex items-center gap-1">
-                              <Phone size={12} className="text-[#00754A]" />
+                              <Phone size={12} className="text-[var(--accent-blue)]" />
                               {store.phone}
                             </span>
                           )}
@@ -773,7 +771,7 @@ export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
                         <button
                           type="button"
                           onClick={() => handleDeleteStore(store.id, store.name)}
-                          className="cursor-pointer p-2.5 rounded-full text-rose-500 hover:bg-rose-50 hover:text-rose-700 transition-all min-h-[44px] min-w-[44px] flex items-center justify-center active:scale-[0.98]"
+                          className="cursor-pointer p-2.5 rounded-full text-rose-500 hover:bg-[var(--semantic-danger-bg)] hover:text-[var(--semantic-danger-ink)] transition-all min-h-[44px] min-w-[44px] flex items-center justify-center active:scale-[0.98]"
                           title="Delete store location"
                           aria-label={`Delete ${store.name}`}
                         >
@@ -797,9 +795,9 @@ export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
                     <span>Team Member Account Generated Successfully!</span>
                   </div>
                   <p className="mb-2">User account created for {lastCreatedStaffCredentials.name} ({lastCreatedStaffCredentials.email}).</p>
-                  <div className="p-3 rounded-xl bg-white border border-emerald-200 text-xs text-[#1E3932] space-y-1.5">
+                  <div className="p-3 rounded-xl bg-[var(--surface-1)] border border-emerald-200 text-xs text-[var(--ink)] space-y-1.5">
                     <div>
-                      Login Email: <span className="font-mono font-bold text-[#00754A]">{lastCreatedStaffCredentials.email}</span>
+                      Login Email: <span className="font-mono font-bold text-[var(--accent-blue)]">{lastCreatedStaffCredentials.email}</span>
                     </div>
                     <div>
                       Role & Location: <span className="font-bold capitalize">{lastCreatedStaffCredentials.role}</span> • <span>{formatAssignedStores(lastCreatedStaffCredentials.storeId, stores)}</span>
@@ -812,15 +810,15 @@ export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
                         <button
                           type="button"
                           onClick={() => handleCopyPassword(lastCreatedStaffCredentials.password)}
-                          className="cursor-pointer px-2.5 py-1 rounded-md bg-[#d4e9e2] text-[#006241] font-bold text-[11px] hover:bg-[#c1e0d3] flex items-center gap-1 shrink-0 transition-all active:scale-[0.98]"
+                          className="cursor-pointer px-2.5 py-1 rounded-md bg-[var(--semantic-success-bg)] text-[var(--semantic-success)] font-bold text-[11px] hover:bg-[#c1e0d3] flex items-center gap-1 shrink-0 transition-all active:scale-[0.98]"
                         >
                           <Copy size={11} />
                           <span>Copy Password</span>
                         </button>
                       </div>
                     )}
-                    <div className="text-[11px] text-[#4b5563] pt-1 flex items-start gap-1.5 border-t border-emerald-100 mt-1">
-                      <ShieldCheck size={14} className="text-[#00754A] shrink-0 mt-0.5" />
+                    <div className="text-[11px] text-[var(--ink-muted)] pt-1 flex items-start gap-1.5 border-t border-emerald-100 mt-1">
+                      <ShieldCheck size={14} className="text-[var(--accent-blue)] shrink-0 mt-0.5" />
                       <span><strong>Email Verification Active:</strong> When {lastCreatedStaffCredentials.name} attempts to sign in, they will be required to verify their email address before accessing the workplace.</span>
                     </div>
                   </div>
@@ -828,15 +826,15 @@ export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
               )}
 
               {/* Add Staff Form */}
-              <div className="bg-white rounded-2xl p-4 sm:p-5 border border-[#e2dfd9] shadow-sm">
-                <h3 className="text-sm font-bold text-[#1E3932] mb-3 flex items-center gap-2">
-                  <Plus size={16} className="text-[#00754A]" />
+              <div className="bg-[var(--surface-1)] rounded-2xl p-4 sm:p-5 border border-[var(--hairline)] shadow-sm">
+                <h3 className="text-sm font-bold text-[var(--ink)] mb-3 flex items-center gap-2">
+                  <Plus size={16} className="text-[var(--accent-blue)]" />
                   <span>Onboard Team Member</span>
                 </h3>
                 <form onSubmit={handleAddStaff} className="space-y-3">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-bold text-[#374151] mb-1">
+                      <label className="block text-xs font-bold text-[var(--ink)] mb-1">
                         Employee Full Name *
                       </label>
                       <input
@@ -845,11 +843,11 @@ export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
                         onChange={(e) => setNewStaffName(e.target.value)}
                         placeholder="e.g. Sarah Miller"
                         required
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#f9f9f9] border border-[#d1d5db] text-[#111827] text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#00754A] min-h-[44px]"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--surface-2)] border border-[var(--hairline)] text-[var(--ink)] text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[var(--accent-blue-ring)] focus:border-[var(--accent-blue)] min-h-[44px]"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-[#374151] mb-1">
+                      <label className="block text-xs font-bold text-[var(--ink)] mb-1">
                         Work / Login Email *
                       </label>
                       <input
@@ -858,19 +856,19 @@ export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
                         onChange={(e) => setNewStaffEmail(e.target.value)}
                         placeholder="sarah@workplace.com"
                         required
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#f9f9f9] border border-[#d1d5db] text-[#111827] text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#00754A] min-h-[44px]"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--surface-2)] border border-[var(--hairline)] text-[var(--ink)] text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[var(--accent-blue-ring)] focus:border-[var(--accent-blue)] min-h-[44px]"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-[#374151] mb-1">
+                    <label className="block text-xs font-bold text-[var(--ink)] mb-1">
                       Role
                     </label>
                     <select
                       value={newStaffRole}
                       onChange={(e) => setNewStaffRole(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#f9f9f9] border border-[#d1d5db] text-[#111827] text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#00754A] min-h-[44px] cursor-pointer"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--surface-2)] border border-[var(--hairline)] text-[var(--ink)] text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-[var(--accent-blue-ring)] focus:border-[var(--accent-blue)] min-h-[44px] cursor-pointer"
                     >
                       <option value="staff">Staff (Orders & pickups for assigned location)</option>
                       <option value="manager">Manager (Supplier queue & management operations for assigned location)</option>
@@ -887,21 +885,21 @@ export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
                   <div>
                     <div className="flex items-center justify-between mb-1 gap-2 flex-wrap">
                       <div className="flex items-center gap-2">
-                        <label className="block text-xs font-bold text-[#374151]">
+                        <label className="block text-xs font-bold text-[var(--ink)]">
                           Account Password (min. 15 characters) *
                         </label>
                         {newStaffPassword.length > 0 && (
                           <span className={`inline-flex items-center gap-1 text-[11px] font-semibold transition-all duration-150 ${
-                            newStaffPassword.trim().length >= 15 ? 'text-[#006241]' : 'text-[#c82014]'
+                            newStaffPassword.trim().length >= 15 ? 'text-[var(--semantic-success)]' : 'text-[var(--semantic-danger-ink)]'
                           }`}>
                             {newStaffPassword.trim().length >= 15 ? (
                               <>
-                                <Check size={12} strokeWidth={3} className="text-[#00754A]" />
+                                <Check size={12} strokeWidth={3} className="text-[var(--accent-blue)]" />
                                 <span>Requirement met</span>
                               </>
                             ) : (
                               <>
-                                <X size={12} strokeWidth={3} className="text-[#c82014]" />
+                                <X size={12} strokeWidth={3} className="text-[var(--semantic-danger-ink)]" />
                                 <span>{15 - newStaffPassword.trim().length} more</span>
                               </>
                             )}
@@ -912,17 +910,17 @@ export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
                         <button
                           type="button"
                           onClick={handleAutoGeneratePassword}
-                          className="cursor-pointer text-[11px] font-bold text-[#00754A] hover:underline flex items-center gap-1 min-h-[32px]"
+                          className="cursor-pointer text-[11px] font-bold text-[var(--accent-blue)] hover:underline flex items-center gap-1 min-h-[32px]"
                           title="Auto-generate a secure 16-character password"
                         >
-                          <Sparkles size={12} className="text-[#00754A]" />
+                          <Sparkles size={12} className="text-[var(--accent-blue)]" />
                           <span>Generate Password</span>
                         </button>
                         {newStaffPassword.trim().length >= 15 && (
                           <button
                             type="button"
                             onClick={() => handleCopyPassword(newStaffPassword.trim())}
-                            className="cursor-pointer text-[11px] font-bold text-[#4b5563] hover:text-[#1E3932] flex items-center gap-1 min-h-[32px]"
+                            className="cursor-pointer text-[11px] font-bold text-[var(--ink-muted)] hover:text-[var(--ink)] flex items-center gap-1 min-h-[32px]"
                             title="Copy password to clipboard"
                           >
                             <Copy size={11} />
@@ -939,26 +937,26 @@ export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
                         value={newStaffPassword}
                         onChange={(e) => setNewStaffPassword(e.target.value)}
                         placeholder="Minimum 15 characters"
-                        className={`w-full px-3.5 py-2.5 pr-20 rounded-xl bg-[#f9f9f9] text-[#111827] text-base sm:text-sm focus:outline-none transition-all duration-150 min-h-[44px] ${
+                        className={`w-full px-3.5 py-2.5 pr-20 rounded-xl bg-[var(--surface-2)] text-[var(--ink)] text-base sm:text-sm focus:outline-none transition-all duration-150 min-h-[44px] ${
                           newStaffPassword.length === 0
-                            ? 'border border-[#d1d5db] focus:ring-2 focus:ring-[#00754A] focus:border-transparent'
+                            ? 'border border-[var(--hairline)] focus:ring-2 focus:ring-[var(--accent-blue-ring)] focus:border-[var(--accent-blue)] focus:border-transparent'
                             : newStaffPassword.trim().length >= 15
-                            ? 'border border-[#00754A] bg-[#00754A]/[0.02] focus:ring-2 focus:ring-[#00754A]/30'
-                            : 'border border-rose-400 bg-rose-50/[0.2] focus:ring-2 focus:ring-rose-200'
+                            ? 'border border-[var(--accent-blue)] bg-[var(--surface-2)] focus:ring-2 focus:ring-[var(--accent-blue-ring)]'
+                            : 'border border-[var(--semantic-danger)]/50 bg-[var(--semantic-danger-bg)] focus:ring-2 focus:ring-rose-200'
                         }`}
                       />
                       <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
                         {newStaffPassword.length > 0 && (
                           newStaffPassword.trim().length >= 15 ? (
                             <div
-                              className="w-6 h-6 rounded-full bg-[#d4e9e2] text-[#006241] flex items-center justify-center shadow-xs transition-all duration-200"
+                              className="w-6 h-6 rounded-full bg-[var(--semantic-success-bg)] text-[var(--semantic-success)] flex items-center justify-center shadow-xs transition-all duration-200"
                               title="Password meets length requirement (15+ characters)"
                             >
                               <Check size={13} strokeWidth={3} />
                             </div>
                           ) : (
                             <div
-                              className="w-6 h-6 rounded-full bg-rose-100 text-[#c82014] flex items-center justify-center shadow-xs transition-all duration-200"
+                              className="w-6 h-6 rounded-full bg-[var(--semantic-danger-bg)] text-[var(--semantic-danger-ink)] flex items-center justify-center shadow-xs transition-all duration-200"
                               title={`Must be at least 15 characters (${15 - newStaffPassword.trim().length} more)`}
                             >
                               <X size={13} strokeWidth={3} />
@@ -968,7 +966,7 @@ export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
                         <button
                           type="button"
                           onClick={() => setShowStaffPassword(!showStaffPassword)}
-                          className="cursor-pointer text-[#6b7280] hover:text-[#111827] p-1.5 rounded-lg hover:bg-black/5 min-h-[36px] min-w-[36px] flex items-center justify-center transition-colors"
+                          className="cursor-pointer text-[var(--ink-muted)] hover:text-[var(--ink)] p-1.5 rounded-lg hover:bg-[var(--surface-3)] min-h-[36px] min-w-[36px] flex items-center justify-center transition-colors"
                           title={showStaffPassword ? 'Hide password' : 'Show password'}
                         >
                           {showStaffPassword ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -978,26 +976,26 @@ export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
                     {/* Micro requirement indicator line */}
                     <div className="mt-1.5 flex items-center gap-1.5">
                       {newStaffPassword.length === 0 ? (
-                        <p className="text-[11px] text-[#6b7280] flex items-center gap-1.5">
+                        <p className="text-[11px] text-[var(--ink-muted)] flex items-center gap-1.5">
                           <span className="w-1.5 h-1.5 rounded-full bg-[#9ca3af]" />
                           <span>Must be 15 or more characters</span>
                         </p>
                       ) : newStaffPassword.trim().length >= 15 ? (
-                        <p className="text-[11px] font-semibold text-[#006241] flex items-center gap-1.5">
-                          <CheckCircle2 size={13} className="text-[#00754A] shrink-0" strokeWidth={2.5} />
+                        <p className="text-[11px] font-semibold text-[var(--semantic-success)] flex items-center gap-1.5">
+                          <CheckCircle2 size={13} className="text-[var(--accent-blue)] shrink-0" strokeWidth={2.5} />
                           <span>Password meets length requirement (15+ characters)</span>
                         </p>
                       ) : (
-                        <p className="text-[11px] font-medium text-[#c82014] flex items-center gap-1.5">
-                          <XCircle size={13} className="text-[#c82014] shrink-0" strokeWidth={2.5} />
+                        <p className="text-[11px] font-medium text-[var(--semantic-danger-ink)] flex items-center gap-1.5">
+                          <XCircle size={13} className="text-[var(--semantic-danger-ink)] shrink-0" strokeWidth={2.5} />
                           <span>Must be 15 or more characters ({15 - newStaffPassword.trim().length} more needed)</span>
                         </p>
                       )}
                     </div>
 
                     {/* Email Verification Requirement Notice */}
-                    <div className="mt-2.5 p-2.5 rounded-xl bg-[#eaf4ef]/70 border border-[#c1e0d3] text-xs text-[#006241] flex items-start gap-2">
-                      <ShieldCheck size={15} className="shrink-0 mt-0.5 text-[#00754A]" />
+                    <div className="mt-2.5 p-2.5 rounded-xl bg-[var(--semantic-success-bg)]/70 border border-[var(--semantic-success)]/30 text-xs text-[var(--semantic-success)] flex items-start gap-2">
+                      <ShieldCheck size={15} className="shrink-0 mt-0.5 text-[var(--accent-blue)]" />
                       <span className="text-[11px] leading-relaxed">
                         <strong>Mandatory Email Verification:</strong> When this team member tries to sign in, they will be prompted to verify their email address before access is granted.
                       </span>
@@ -1008,7 +1006,7 @@ export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
                     <button
                       type="submit"
                       disabled={isAddingStaff}
-                      className="cursor-pointer px-5 py-2.5 rounded-full bg-[#00754A] hover:bg-[#006241] text-white text-xs font-bold tracking-wide shadow-sm transition-all duration-150 active:scale-[0.97] min-h-[44px] flex items-center gap-1.5"
+                      className="cursor-pointer px-5 py-2.5 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--on-primary)] text-xs font-bold tracking-wide shadow-sm transition-all duration-150 active:scale-[0.97] min-h-[44px] flex items-center gap-1.5"
                     >
                       <Plus size={14} />
                       <span>{isAddingStaff ? 'Adding...' : 'Add Team Member'}</span>
@@ -1019,15 +1017,15 @@ export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
 
               {/* Staff Directory List */}
               <div className="space-y-3">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-[#6b7280]">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--ink-muted)]">
                   Team Directory ({staffList.length})
                 </h4>
 
                 {staffList.length === 0 ? (
-                  <div className="bg-white rounded-2xl p-6 text-center border border-[#e2dfd9] text-[#6b7280]">
-                    <Users size={24} className="mx-auto text-[#9ca3af] mb-2" />
+                  <div className="bg-[var(--surface-1)] rounded-2xl p-6 text-center border border-[var(--hairline)] text-[var(--ink-muted)]">
+                    <Users size={24} className="mx-auto text-[var(--ink-muted)] mb-2" />
                     <p className="text-xs font-semibold">No team members added yet.</p>
-                    <p className="text-[11px] text-[#9ca3af] mt-0.5">Add staff members using the form above to grant access.</p>
+                    <p className="text-[11px] text-[var(--ink-muted)] mt-0.5">Add staff members using the form above to grant access.</p>
                   </div>
                 ) : (
                   staffList.map((member) => {
@@ -1038,24 +1036,24 @@ export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
                     return (
                       <div
                         key={member.id}
-                        className="bg-white rounded-2xl p-3.5 sm:p-4 border border-[#e2dfd9] shadow-xs transition-all duration-150"
+                        className="bg-[var(--surface-1)] rounded-2xl p-3.5 sm:p-4 border border-[var(--hairline)] shadow-xs transition-all duration-150"
                       >
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                           <div className="flex items-center gap-3 min-w-0">
                             <div
                               className={`w-9 h-9 rounded-full flex items-center justify-center font-bold text-xs text-white shrink-0 ${
-                                isMgr ? 'bg-[#1E3932]' : 'bg-[#00754A]'
+                                isMgr ? 'bg-[var(--semantic-warning-bg)] text-[var(--semantic-warning)] border border-[var(--semantic-warning)]/30' : 'bg-[var(--surface-3)] text-[var(--ink)] border border-[var(--hairline)]'
                               }`}
                             >
                               {(member.name || 'U').substring(0, 2).toUpperCase()}
                             </div>
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-                                <span className="font-bold text-sm text-[#1E3932] truncate">
+                                <span className="font-bold text-sm text-[var(--ink)] truncate">
                                   {member.name}
                                 </span>
                                 {isSelf && (
-                                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 shrink-0">
+                                  <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[var(--semantic-warning-bg)] text-[var(--semantic-warning)] shrink-0">
                                     You
                                   </span>
                                 )}
@@ -1064,8 +1062,8 @@ export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
                                   onClick={() => handleStartEdit(member)}
                                   className={`cursor-pointer text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full shrink-0 transition-all active:scale-[0.96] hover:opacity-90 ${
                                     isMgr
-                                      ? 'bg-[#1E3932] text-[#d4e9e2]'
-                                      : 'bg-[#d4e9e2] text-[#006241]'
+                                      ? 'bg-[var(--semantic-warning-bg)] text-[var(--semantic-warning)] border border-[var(--semantic-warning)]/30'
+                                      : 'bg-[var(--semantic-success-bg)] text-[var(--semantic-success)]'
                                   }`}
                                   title="Click to modify access level"
                                 >
@@ -1073,7 +1071,7 @@ export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
                                 </button>
                                 {member.emailVerified === 0 ? (
                                   <span
-                                    className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 shrink-0 inline-flex items-center gap-1"
+                                    className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[var(--semantic-warning-bg)] text-[var(--semantic-warning)] border border-[var(--semantic-warning)]/30 shrink-0 inline-flex items-center gap-1"
                                     title="Must verify email before first sign-in"
                                   >
                                     <Clock size={10} strokeWidth={2.5} />
@@ -1081,7 +1079,7 @@ export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
                                   </span>
                                 ) : (
                                   <span
-                                    className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#d4e9e2] text-[#006241] shrink-0 inline-flex items-center gap-1"
+                                    className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[var(--semantic-success-bg)] text-[var(--semantic-success)] shrink-0 inline-flex items-center gap-1"
                                     title="Email address verified"
                                   >
                                     <Check size={10} strokeWidth={3} />
@@ -1089,7 +1087,7 @@ export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
                                   </span>
                                 )}
                               </div>
-                              <div className="flex items-center gap-2 sm:gap-3 mt-1 text-xs text-[#6b7280] flex-wrap">
+                              <div className="flex items-center gap-2 sm:gap-3 mt-1 text-xs text-[var(--ink-muted)] flex-wrap">
                                 <span className="flex items-center gap-1 truncate max-w-[190px] xs:max-w-xs sm:max-w-none">
                                   <Mail size={12} className="shrink-0" />
                                   <span className="truncate">{member.email}</span>
@@ -1109,8 +1107,8 @@ export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
                               onClick={() => (editingMemberId === member.id ? handleCancelEdit() : handleStartEdit(member))}
                               className={`cursor-pointer px-3 py-2 rounded-full text-xs font-bold transition-all min-h-[44px] flex items-center gap-1.5 active:scale-[0.97] ${
                                 editingMemberId === member.id
-                                  ? 'bg-[#1E3932] text-white shadow-xs'
-                                  : 'text-[#00754A] bg-[#f2f0eb] hover:bg-[#d4e9e2]'
+                                  ? 'bg-[var(--surface-1)] text-[var(--ink)] shadow-xs'
+                                  : 'text-[var(--accent-blue)] bg-[var(--canvas)] hover:bg-[var(--semantic-success-bg)]'
                               }`}
                               title="Modify access level and assigned locations"
                               aria-label={`Modify access level for ${member.name}`}
@@ -1124,7 +1122,7 @@ export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
                               <button
                                 type="button"
                                 onClick={() => handleDeleteStaff(member.id, member.name)}
-                                className="cursor-pointer p-2 rounded-full text-rose-500 hover:bg-rose-50 hover:text-rose-700 transition-all min-h-[44px] min-w-[44px] flex items-center justify-center active:scale-[0.98]"
+                                className="cursor-pointer p-2 rounded-full text-rose-500 hover:bg-[var(--semantic-danger-bg)] hover:text-[var(--semantic-danger-ink)] transition-all min-h-[44px] min-w-[44px] flex items-center justify-center active:scale-[0.98]"
                                 title="Remove team member access"
                                 aria-label={`Remove ${member.name}`}
                               >
@@ -1138,17 +1136,17 @@ export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
                         {editingMemberId === member.id && (
                           <form
                             onSubmit={(e) => handleSaveAccess(e, member.id, member.name)}
-                            className="mt-3.5 pt-3.5 border-t border-[#e2dfd9] space-y-3 bg-[#f2f0eb]/60 p-3 sm:p-4 rounded-xl border border-[#e2dfd9]"
+                            className="mt-3.5 pt-3.5 border-t border-[var(--hairline)] space-y-3 bg-[var(--canvas)]/60 p-3 sm:p-4 rounded-xl border border-[var(--hairline)]"
                           >
                             <div className="flex items-center justify-between gap-2">
-                              <div className="text-xs font-bold text-[#1E3932] flex items-center gap-1.5">
-                                <ShieldCheck size={15} className="text-[#00754A]" />
+                              <div className="text-xs font-bold text-[var(--ink)] flex items-center gap-1.5">
+                                <ShieldCheck size={15} className="text-[var(--accent-blue)]" />
                                 <span>Modify Access Level & Permissions for {member.name}</span>
                               </div>
                               <button
                                 type="button"
                                 onClick={handleCancelEdit}
-                                className="cursor-pointer text-[#6b7280] hover:text-[#1E3932] p-1 rounded-full hover:bg-black/5"
+                                className="cursor-pointer text-[var(--ink-muted)] hover:text-[var(--ink)] p-1 rounded-full hover:bg-[var(--surface-3)]"
                                 aria-label="Cancel editing"
                               >
                                 <X size={14} />
@@ -1157,13 +1155,13 @@ export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
 
                             <div className="space-y-3">
                               <div>
-                                <label className="block text-xs font-bold text-[#374151] mb-1">
+                                <label className="block text-xs font-bold text-[var(--ink)] mb-1">
                                   Access Role
                                 </label>
                                 <select
                                   value={editRole}
                                   onChange={(e) => setEditRole(e.target.value)}
-                                  className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#d1d5db] text-[#111827] text-base sm:text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#00754A] min-h-[44px] cursor-pointer"
+                                  className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--surface-1)] border border-[var(--hairline)] text-[var(--ink)] text-base sm:text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[var(--accent-blue-ring)] focus:border-[var(--accent-blue)] min-h-[44px] cursor-pointer"
                                 >
                                   <option value="staff">Staff (Orders & pickups for assigned location)</option>
                                   <option value="manager">Manager (Supplier queue & management operations for assigned location)</option>
@@ -1182,14 +1180,14 @@ export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
                               <button
                                 type="button"
                                 onClick={handleCancelEdit}
-                                className="cursor-pointer px-4 py-2 rounded-full border border-[#d1d5db] text-[#4b5563] hover:bg-[#edebe5] text-xs font-bold transition-all min-h-[44px] active:scale-[0.97]"
+                                className="cursor-pointer px-4 py-2 rounded-full border border-[var(--hairline)] text-[var(--ink-muted)] hover:bg-[var(--surface-3)] text-xs font-bold transition-all min-h-[44px] active:scale-[0.97]"
                               >
                                 Cancel
                               </button>
                               <button
                                 type="submit"
                                 disabled={isSavingAccess}
-                                className="cursor-pointer px-5 py-2 rounded-full bg-[#00754A] hover:bg-[#006241] text-white text-xs font-bold transition-all min-h-[44px] flex items-center gap-1.5 shadow-xs active:scale-[0.97]"
+                                className="cursor-pointer px-5 py-2 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--on-primary)] text-xs font-bold transition-all min-h-[44px] flex items-center gap-1.5 shadow-xs active:scale-[0.97]"
                               >
                                 <Check size={14} />
                                 <span>{isSavingAccess ? 'Updating...' : 'Save Access Level'}</span>
@@ -1207,11 +1205,11 @@ export default function StoreManagementModal({ isOpen, onClose, onShowToast }) {
         </div>
 
         {/* Sticky Action Footer */}
-        <div className="sticky bottom-0 z-20 bg-white border-t border-[#e2dfd9] px-4 sm:px-5 py-3 flex items-center justify-end pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] shrink-0">
+        <div className="sticky bottom-0 z-20 bg-[var(--surface-1)] border-t border-[var(--hairline)] px-4 sm:px-5 py-3 flex items-center justify-end pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] shrink-0">
           <button
             type="button"
             onClick={onClose}
-            className="cursor-pointer w-full sm:w-auto px-6 py-2.5 rounded-full bg-[#1E3932] hover:bg-[#162a25] text-white text-xs font-bold min-h-[44px] flex items-center justify-center active:scale-[0.98]"
+            className="cursor-pointer w-full sm:w-auto px-6 py-2.5 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--on-primary)] text-xs font-semibold min-h-[44px] flex items-center justify-center active:scale-[0.98]"
           >
             Done
           </button>

@@ -126,11 +126,22 @@ async function getMailTransporter() {
   }
 }
 
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 /**
  * Generates an accessible, Starbucks-themed HTML email template for email verification.
  */
 function buildVerificationEmailHtml({ name, code, expiresInMinutes, email }) {
-  const recipientName = name ? name.trim() : 'Team Member';
+  const recipientName = escapeHtml(name ? name.trim() : 'Team Member');
+  const safeEmail = escapeHtml(email);
+  const safeCode = escapeHtml(code);
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -170,7 +181,7 @@ function buildVerificationEmailHtml({ name, code, expiresInMinutes, email }) {
                 Hello <strong>${recipientName}</strong>,
               </p>
               <p style="margin: 0 0 24px 0; font-size: 14px; line-height: 1.6; color: #4b5563;">
-                Your manager has created an OrderHub account for you (<strong style="color: #1E3932;">${email}</strong>). Please enter the 6-digit verification code below to confirm your email and sign in to your assigned workplace:
+                Your manager has created an OrderHub account for you (<strong style="color: #1E3932;">${safeEmail}</strong>). Please enter the 6-digit verification code below to confirm your email and sign in to your assigned workplace:
               </p>
 
               <!-- Verification Code Card -->
@@ -179,7 +190,7 @@ function buildVerificationEmailHtml({ name, code, expiresInMinutes, email }) {
                   Verification Code
                 </div>
                 <div style="font-family: 'SF Mono', Consolas, Monaco, monospace; font-size: 38px; font-weight: 800; letter-spacing: 10px; color: #1E3932; padding: 4px 0;">
-                  ${code}
+                  ${safeCode}
                 </div>
                 <div style="font-size: 12px; color: #006241; margin-top: 8px; font-weight: 600;">
                   ⏱ Valid for ${expiresInMinutes} minutes
@@ -283,28 +294,28 @@ const emailService = {
       console.error(`⚠️ [EmailService] Email dispatch to ${cleanEmail} failed:`, sendErr.message || sendErr);
     }
 
-    // 3. Formatted terminal log for visibility, testing & debugging
-    console.log('\n' + '═'.repeat(64));
-    console.log('📬 [OrderHub] TEAM MEMBER EMAIL VERIFICATION DISPATCH');
-    console.log('═'.repeat(64));
-    console.log(`Recipient : ${name ? `${name} <${cleanEmail}>` : cleanEmail}`);
-    console.log(`OTP Code  : \x1b[1m\x1b[32m${code}\x1b[0m`);
-    console.log(`Validity  : ${expiresInMinutes} minutes (Expires: ${new Date(expiresAt).toLocaleTimeString()})`);
-    if (messageId) {
-      console.log(`MessageId : ${messageId}`);
+    // 3. Terminal log for development debugging only (never log OTPs in production)
+    if (process.env.NODE_ENV !== 'production') {
+      console.log('\n' + '═'.repeat(64));
+      console.log('📬 [OrderHub] TEAM MEMBER EMAIL VERIFICATION DISPATCH');
+      console.log('═'.repeat(64));
+      console.log(`Recipient : ${name ? `${name} <${cleanEmail}>` : cleanEmail}`);
+      console.log(`OTP Code  : \x1b[1m\x1b[32m${code}\x1b[0m`);
+      console.log(`Validity  : ${expiresInMinutes} minutes (Expires: ${new Date(expiresAt).toLocaleTimeString()})`);
+      if (messageId) {
+        console.log(`MessageId : ${messageId}`);
+      }
+      if (previewUrl) {
+        console.log(`Preview   : \x1b[34m${previewUrl}\x1b[0m`);
+      }
+      console.log('═'.repeat(64) + '\n');
     }
-    if (previewUrl) {
-      console.log(`Preview   : \x1b[34m${previewUrl}\x1b[0m`);
-    }
-    console.log('═'.repeat(64) + '\n');
 
     return {
       success: true,
       email: cleanEmail,
-      code,
       expiresAt,
-      messageId,
-      previewUrl
+      messageId
     };
   },
 

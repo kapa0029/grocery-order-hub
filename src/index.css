@@ -1,8 +1,81 @@
 @import "tailwindcss";
 
+@theme {
+  --breakpoint-xs: 22.5rem;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
 @layer base {
   :root {
-    --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    color-scheme: light;
+
+    /* Core Surfaces & Canvas — Clean, Calm Daylight Operational Palette */
+    --canvas: #f5f6f4;
+    --surface-1: #ffffff;
+    --surface-2: #eef0ec;
+    --surface-3: #e3e6e0;
+    --hairline: #dce0d8;
+    --hairline-soft: #ecefe9;
+
+    /* Ink & Primary CTA */
+    --ink: #141a16;
+    --ink-muted: #5b655f;
+    --primary: #141a16;
+    --primary-hover: #28332c;
+    --on-primary: #ffffff;
+
+    /* Accent & Semantic Status */
+    --accent-blue: #0070f3;
+    --accent-blue-ring: rgba(0, 112, 243, 0.18);
+    --semantic-success: #15803d;
+    --semantic-success-hover: #166534;
+    --semantic-success-bg: #eaf7ef;
+    --semantic-warning: #b45309;
+    --semantic-warning-bg: #fef6e6;
+    --semantic-danger: #dc2626;
+    --semantic-danger-bg: #fef2f2;
+    --semantic-danger-ink: #991b1b;
+
+    /* Subtle Brand Accent Stops */
+    --grad-violet: #166534;
+    --grad-magenta: #0d9488;
+    --grad-orange: #0070f3;
+    --grad-coral: #0284c7;
+
+    /* Typography */
+    --font-display: 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+
+    /* Spacing */
+    --sp-xxs: 4px;
+    --sp-xs: 8px;
+    --sp-sm: 12px;
+    --sp-md: 15px;
+    --sp-lg: 20px;
+    --sp-xl: 30px;
+    --sp-xxl: 40px;
+
+    /* Radii */
+    --r-xs: 4px;
+    --r-sm: 6px;
+    --r-md: 10px;
+    --r-lg: 15px;
+    --r-xl: 20px;
+    --r-xxl: 30px;
+    --r-pill: 100px;
+    --r-full: 9999px;
+
+    /* Layout & Touch */
+    --container-max: 1199px;
+    --topnav-h: 56px;
+    --bottomnav-h: 68px;
+    --target-size: 44px;
+
+    /* Shadows & Crisp Elevation */
+    --edge-light: 0 1px 2px rgba(20, 26, 22, 0.04), 0 1px 1px rgba(20, 26, 22, 0.03);
+    --shadow-float: 0 18px 42px rgba(20, 26, 22, 0.14), 0 4px 12px rgba(20, 26, 22, 0.06);
+    --shadow-blue-ring: 0 0 0 1px rgba(0, 112, 243, 0.55), 0 0 0 4px rgba(0, 112, 243, 0.14);
   }
 
   *, *::before, *::after {
@@ -10,19 +83,24 @@
   }
 
   html {
-    font-family: var(--font-sans);
+    font-family: var(--font-body);
+    font-feature-settings: "cv01" 1, "cv05" 1, "cv09" 1, "cv11" 1, "ss03" 1, "ss07" 1;
     -webkit-tap-highlight-color: transparent;
-    background-color: #f2f0eb;
-    color: #212121;
+    background-color: var(--canvas);
+    color: var(--ink);
     overflow-x: clip;
+    scroll-behavior: smooth;
+    scroll-padding-top: calc(var(--topnav-h) + 20px);
+    scroll-padding-bottom: calc(var(--bottomnav-h) + 24px + env(safe-area-inset-bottom, 0px));
   }
 
   body {
-    background-color: #f2f0eb;
-    color: #212121;
+    background-color: var(--canvas);
+    color: var(--ink);
     min-height: 100vh;
     min-height: 100dvh;
     overflow-x: clip;
+    overflow-wrap: break-word;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -32,15 +110,35 @@
     min-height: 100dvh;
   }
 
-  /* Prevent iOS auto-zoom by enforcing 16px font-size on mobile inputs */
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  :where(button, input, select, textarea, a, [tabindex]):focus-visible {
+    outline: 2px solid var(--accent-blue);
+    outline-offset: 2px;
+  }
+
+  /* Prevent iOS Safari auto-zoom by enforcing 16px font-size on mobile inputs */
   @media (max-width: 639px) {
     input, textarea, select {
       font-size: 16px !important;
     }
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
 }
 
-/* Utility helpers for mobile safe areas and scrollbars */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
@@ -49,21 +147,11 @@
   scrollbar-width: none;
 }
 
-.pb-safe {
-  padding-bottom: max(1rem, env(safe-area-inset-bottom, 1rem));
-}
-
-.pt-safe {
-  padding-top: max(0.75rem, env(safe-area-inset-top, 0.75rem));
-}
-
-/* Kinetic touch scroll helper */
 .touch-scroll {
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
 }
 
-/* Micro-interaction animations */
 @keyframes fadeIn {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -72,7 +160,7 @@
 @keyframes slideUp {
   from {
     transform: translateY(100%);
-    opacity: 0.9;
+    opacity: 0.92;
   }
   to {
     transform: translateY(0);
@@ -82,7 +170,7 @@
 
 @keyframes scaleUp {
   from {
-    transform: scale(0.95) translateY(8px);
+    transform: scale(0.96) translateY(8px);
     opacity: 0;
   }
   to {

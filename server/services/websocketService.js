@@ -28,7 +28,12 @@ function setupWebSocket(server) {
             const decoded = verifySessionToken(parsed.token);
             if (decoded && decoded.userId) {
               const member = memberModel.findById(decoded.userId);
-              if (member && member.status === 'active' && member.workplaceId === decoded.workplaceId) {
+              if (
+                member &&
+                member.status === 'active' &&
+                member.emailVerified !== 0 &&
+                member.workplaceId === decoded.workplaceId
+              ) {
                 verifiedMember = member;
               }
             }
@@ -77,11 +82,11 @@ function setupWebSocket(server) {
 }
 
 function broadcast(eventType, payload, targetWorkplaceId = null) {
-  if (!wss) return;
+  if (!wss || !targetWorkplaceId) return;
   const msg = JSON.stringify({ type: eventType, data: payload, timestamp: Date.now() });
   wss.clients.forEach((client) => {
     if (client.readyState === WebSocket.OPEN) {
-      if (targetWorkplaceId && client.workplaceId !== targetWorkplaceId) {
+      if (!client.workplaceId || client.workplaceId !== targetWorkplaceId) {
         return;
       }
 
@@ -92,6 +97,17 @@ function broadcast(eventType, payload, targetWorkplaceId = null) {
         }
       }
 
+      // Keep server-side socket RBAC state synchronized when a member is updated
+      if (eventType === 'STAFF_UPDATED' && payload && client.userId === payload.id) {
+        if (payload.status && payload.status !== 'active') {
+          client.send(msg);
+          client.close(4003, 'Account deactivated');
+          return;
+        }
+        if (payload.role) client.role = payload.role;
+        if (payload.storeId !== undefined) client.storeId = payload.storeId;
+      }
+
       // If event is STAFF_ADDED or STAFF_UPDATED, only send to managers or the affected user
       if (eventType === 'STAFF_ADDED' || eventType === 'STAFF_UPDATED') {
         if (client.role !== 'manager' && client.userId !== payload?.id) {
@@ -100,6 +116,10 @@ function broadcast(eventType, payload, targetWorkplaceId = null) {
       }
 
       client.send(msg);
+
+      if ((eventType === 'MEMBER_DELETED' || eventType === 'STAFF_REMOVED') && payload && client.userId === payload.id) {
+        client.close(4001, 'Account removed');
+      }
     }
   });
 }

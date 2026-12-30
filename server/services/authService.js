@@ -1,6 +1,22 @@
 const crypto = require('node:crypto');
 
-const AUTH_SECRET = process.env.AUTH_SECRET || process.env.CLERK_SECRET_KEY || 'orderhub_secret_hmac_key_2026';
+// Use configured signing secret; never fall back to a hardcoded source-code string.
+// In development without env keys, generate an ephemeral per-process CSPRNG secret.
+const AUTH_SECRET = (() => {
+  const configured = process.env.AUTH_SECRET || process.env.CLERK_SECRET_KEY;
+  if (configured && configured.trim().length >= 16) {
+    return configured.trim();
+  }
+  const ephemeral = crypto.randomBytes(32).toString('hex');
+  if (process.env.NODE_ENV === 'production') {
+    console.warn('[security] WARNING: AUTH_SECRET is not set in production. Generated an ephemeral signing key; sessions will reset on restart.');
+  } else {
+    console.warn('[security] AUTH_SECRET not set; using an ephemeral per-process session key.');
+  }
+  return ephemeral;
+})();
+
+const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
 function hashPassword(password) {
   if (!password) return '';
@@ -27,12 +43,14 @@ function verifyPassword(password, storedHash) {
   }
 }
 
-// Cryptographically signed session tokens (HMAC-SHA256)
-function createSessionToken(payload) {
+// Cryptographically signed session tokens (HMAC-SHA256) with explicit expiration
+function createSessionToken(payload, ttlMs = SESSION_TTL_MS) {
+  const now = Date.now();
   const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
   const body = Buffer.from(JSON.stringify({
     ...payload,
-    iat: Date.now()
+    iat: now,
+    exp: now + ttlMs
   })).toString('base64url');
   const signature = crypto.createHmac('sha256', AUTH_SECRET)
     .update(`${header}.${body}`)
@@ -46,6 +64,11 @@ function verifySessionToken(token) {
   if (parts.length !== 3) return null;
   const [header, body, signature] = parts;
   try {
+    const parsedHeader = JSON.parse(Buffer.from(header, 'base64url').toString('utf8'));
+    if (!parsedHeader || parsedHeader.alg !== 'HS256' || parsedHeader.typ !== 'JWT') {
+      return null;
+    }
+
     const expectedSig = crypto.createHmac('sha256', AUTH_SECRET)
       .update(`${header}.${body}`)
       .digest('base64url');
@@ -55,7 +78,15 @@ function verifySessionToken(token) {
     if (sigBuffer.length !== expectedBuffer.length || !crypto.timingSafeEqual(sigBuffer, expectedBuffer)) {
       return null;
     }
-    return JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
+
+    const payload = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
+    if (!payload || typeof payload !== 'object') {
+      return null;
+    }
+    if (typeof payload.exp !== 'number' || Date.now() > payload.exp) {
+      return null;
+    }
+    return payload;
   } catch {
     return null;
   }
@@ -73,6 +104,20 @@ function generateId(prefix = 'id') {
 
 // In-memory rate limiter for failed authentication attempts (5 attempts, 15m lock)
 const failedAttempts = new Map();
+const slidingWindows = new Map();
+const MAX_RATE_LIMIT_ENTRIES = 10000;
+
+function pruneMapIfNeeded(map, isExpiredFn) {
+  if (map.size <= MAX_RATE_LIMIT_ENTRIES) return;
+  for (const [k, v] of map.entries()) {
+    if (isExpiredFn(v)) {
+      map.delete(k);
+    }
+  }
+  if (map.size > MAX_RATE_LIMIT_ENTRIES) {
+    map.clear();
+  }
+}
 
 function checkRateLimit(key, maxAttempts = 5, lockDurationMs = 15 * 60 * 1000) {
   const now = Date.now();
@@ -81,11 +126,15 @@ function checkRateLimit(key, maxAttempts = 5, lockDurationMs = 15 * 60 * 1000) {
     const remainingSec = Math.ceil((record.lockedUntil - now) / 1000);
     return { limited: true, remainingSec };
   }
+  if (record && record.lockedUntil > 0 && record.lockedUntil <= now) {
+    failedAttempts.delete(key);
+  }
   return { limited: false };
 }
 
 function recordFailedAttempt(key, maxAttempts = 5, lockDurationMs = 15 * 60 * 1000) {
   const now = Date.now();
+  pruneMapIfNeeded(failedAttempts, (r) => r.lockedUntil > 0 && r.lockedUntil <= now);
   const record = failedAttempts.get(key) || { count: 0, lockedUntil: 0 };
   record.count += 1;
   if (record.count >= maxAttempts) {
@@ -97,6 +146,21 @@ function recordFailedAttempt(key, maxAttempts = 5, lockDurationMs = 15 * 60 * 10
 
 function resetFailedAttempts(key) {
   failedAttempts.delete(key);
+}
+
+function consumeRateLimit(key, maxRequests = 20, windowMs = 60 * 1000) {
+  const now = Date.now();
+  pruneMapIfNeeded(slidingWindows, (r) => r.resetAt <= now);
+  let record = slidingWindows.get(key);
+  if (!record || record.resetAt <= now) {
+    record = { count: 0, resetAt: now + windowMs };
+  }
+  record.count += 1;
+  slidingWindows.set(key, record);
+  if (record.count > maxRequests) {
+    return { limited: true, remainingSec: Math.max(1, Math.ceil((record.resetAt - now) / 1000)) };
+  }
+  return { limited: false };
 }
 
 // Client-safe sanitizers to prevent exposing sensitive internal data (passwords, tokens, internal IDs)
@@ -178,6 +242,7 @@ module.exports = {
   checkRateLimit,
   recordFailedAttempt,
   resetFailedAttempts,
+  consumeRateLimit,
   sanitizeUser,
   sanitizeMember,
   sanitizeStore,
